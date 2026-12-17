@@ -1,0 +1,71 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/projet",
+      "destination": "/projets",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/participant/:path+",
+      "destination": "/participant"
+    },
+    {
+      "source": "/admin/:path+",
+      "destination": "/admin"
+    },
+    {
+      "source": "/donateur/:path+",
+      "destination": "/donateur"
+    },
+    {
+      "source": "/commercial/:path+",
+      "destination": "/commercial"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/:space(connexion|admin|participant|donateur|commercial)/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, nosnippet"
+        }
+      ]
+    },
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, nosnippet"
+        }
+      ]
+    },
+    {
+      "source": "/version.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/support-request.mjs": {
+      "maxDuration": 30
+    }
+  }
+}

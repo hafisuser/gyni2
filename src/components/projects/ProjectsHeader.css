@@ -1,0 +1,32 @@
+.projects-header :is(a, button):focus-visible {
+  outline: 2px solid #FC640F;
+  outline-offset: 5px;
+}
+
+.projects-ticker-track {
+  animation: projects-marquee 55s linear infinite;
+  animation-play-state: var(--ticker-play-state, running);
+}
+
+.projects-ticker:hover .projects-ticker-track,
+.projects-ticker:focus-within .projects-ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes projects-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-33.333333%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projects-ticker-track {
+    animation: none;
+  }
+
+  .projects-header *,
+  .projects-header *::before,
+  .projects-header *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

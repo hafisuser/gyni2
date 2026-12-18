@@ -137,6 +137,8 @@ export default function Donation() {
   const [isCustomOpen, setIsCustomOpen] = useState<boolean>(false);
   const [customAmount, setCustomAmount] = useState<string>('');
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  // Mode distant : demande de compte enregistrée, en attente de validation.
+  const [pendingRequest, setPendingRequest] = useState<string | null>(null);
   const [checkoutHoverTick, setCheckoutHoverTick] = useState<number>(0);
   // Coordonnées du donateur (creation automatique du compte)
   const [formName, setFormName] = useState<string>('');
@@ -157,6 +159,7 @@ export default function Donation() {
     setSelectedPlanId(planId);
     setIsCustomOpen(false);
     setIsSubmitted(false);
+    setPendingRequest(null);
   };
 
   const handleCheckout = async (e: React.FormEvent) => {
@@ -176,7 +179,7 @@ export default function Donation() {
     // 1) Paiement simule
     await new Promise((resolve) => setTimeout(resolve, 1200));
 
-    // 2) Creation automatique du compte (espace donateur)
+    // 2) Creation du compte (mode distant : demande en attente de validation)
     const created = await createDonorAccount({
       name: formName,
       email: formEmail,
@@ -184,6 +187,12 @@ export default function Donation() {
     if (!created.ok) {
       setPaying(false);
       setFormError(created.error || t('donation.error'));
+      return;
+    }
+
+    if (created.pending) {
+      setPaying(false);
+      setPendingRequest(created.message ?? t('donation.success'));
       return;
     }
 
@@ -536,6 +545,17 @@ export default function Donation() {
                   <p className="text-[13px] text-red-700">{formError}</p>
                 )}
                 <AnimatePresence mode="wait">
+                  {pendingRequest && (
+                    <motion.p
+                      key="pledge-pending"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      className="text-[14px] sm:text-[15px] text-[#F9F4EC] font-medium"
+                    >
+                      {pendingRequest}
+                    </motion.p>
+                  )}
                   {isSubmitted && (
                     <motion.p
                       key="pledge-confirm"

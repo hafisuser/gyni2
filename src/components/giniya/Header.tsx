@@ -169,6 +169,8 @@ export default function Header() {
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  // Mode distant : demande de compte enregistrée, en attente de validation.
+  const [formPending, setFormPending] = useState<string | null>(null);
 
   const { t, lang, setLang } = useLanguage();
   const navigate = useNavigate();
@@ -232,8 +234,8 @@ export default function Header() {
     setFormSubmitting(true);
 
     if (isDonate) {
-      // Flux don : 1) paiement simule, 2) creation automatique du compte
-      // (espace donateur), 3) email de confirmation
+      // Flux don : 1) paiement simule, 2) creation du compte (mode local) ou
+      // enregistrement de la demande à valider (mode distant), 3) email.
       await new Promise((resolve) => setTimeout(resolve, 1200));
 
       const created = await createDonorAccount({
@@ -243,6 +245,12 @@ export default function Header() {
       if (!created.ok) {
         setFormSubmitting(false);
         setFormError(created.error || t('modal.error'));
+        return;
+      }
+
+      if (created.pending) {
+        setFormSubmitting(false);
+        setFormPending(created.message ?? '');
         return;
       }
 
@@ -271,6 +279,7 @@ export default function Header() {
   const handleCloseModal = () => {
     setActiveActionModal(null);
     setFormSubmitted(false);
+    setFormPending(null);
     setFormError(null);
     setFormFullName('');
     setFormEmail('');
@@ -1102,7 +1111,14 @@ export default function Header() {
                   {t('publicForms.notice')}
                 </p>
 
-                {formSubmitted ? (
+                {formPending ? (
+                  <p
+                    className="text-[18px] leading-[1.35] tracking-[-0.02em] text-[#115334] text-center"
+                    style={{ fontFamily: "'Averia Serif Libre', serif" }}
+                  >
+                    {formPending}
+                  </p>
+                ) : formSubmitted ? (
                   <div className="flex flex-col items-center gap-4 py-4">
                     <p
                       className="text-[20px] leading-[1.3] tracking-[-0.02em] text-[#115334] text-center"

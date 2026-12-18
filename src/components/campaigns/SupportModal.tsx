@@ -114,6 +114,8 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
   const [proofError, setProofError] = useState('');
   /* Le compte a-t-il été créé durant ce flux (pour le message de succès). */
   const [accountCreated, setAccountCreated] = useState(false);
+  /* Message adapté quand la création aboutit à une demande en attente de validation. */
+  const [pendingMessage, setPendingMessage] = useState('');
 
   const campaignName = campaignField(campaign.name, lang);
 
@@ -165,7 +167,7 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
     setStep('method');
   };
 
-  /** Étape 3 : crée le compte donateur et rattache la donation. */
+  /** Étape 3 : crée le compte donateur (ou la demande à valider en distant). */
   const handleCreateAccount = async () => {
     setError('');
     if (password.length < 6) return setError(t('support.err.password'));
@@ -174,6 +176,14 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
     if (!res.ok) {
       setRegistering(false);
       return setError(res.error ?? t('support.err.compte'));
+    }
+    if (res.pending) {
+      // Mode distant : demande enregistrée, pas de session ouverte.
+      setRegistering(false);
+      setPendingMessage(res.message ?? '');
+      setAccountCreated(true);
+      setStep('done');
+      return;
     }
     // Rattache la donation au compte créé (liaison par email)
     try {
@@ -835,7 +845,7 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
                   </h4>
                   {accountCreated && (
                     <p className="text-[14px] font-semibold text-[#1B1A1B]">
-                      {t('support.done.compteCree')}
+                      {pendingMessage || t('support.done.compteCree')}
                     </p>
                   )}
                   <p className="text-[14px] text-[#1B1A1B]/70 max-w-[380px] leading-relaxed">

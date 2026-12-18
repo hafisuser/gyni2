@@ -16,6 +16,27 @@ import {
   readApplicantAccounts,
 } from '@/lib/applicantAccounts';
 
+/**
+ * Version de consentement et libellés d'erreur des parcours distants.
+ * Les messages serveur (RPC) arrivent en texte brut ; on les reconnait par
+ * sous-chaîne pour afficher un message clair à l'utilisateur.
+ */
+const CONSENT_VERSION = 'asm-compte-v1';
+const remoteError = (message: string, fallback: string) => {
+  if (message.includes('existe déjà'))
+    return 'Une demande existe déjà pour cette adresse.';
+  if (message.includes('idempotence'))
+    return 'Cette demande a déjà été envoyée. Merci de patienter.';
+  if (message.includes('invalide'))
+    return 'Informations invalides. Vérifiez le nom et l’adresse e-mail.';
+  if (
+    message.includes('ne peut pas être utilisée') ||
+    message.includes('Administrateur authentifié')
+  )
+    return 'Cette adresse n’est pas autorisée ici.';
+  return fallback;
+};
+
 export type Space = 'admin' | 'participant' | 'donateur' | 'commercial';
 
 export interface AppUser {
@@ -71,30 +92,53 @@ interface AuthContextValue {
   ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   /**
-   * Cree automatiquement un compte donateur (espace « donateur ») apres un don
-   * confirme : la session est ouverte et le compte (avec mot de passe) est
-   * stocke pour les accès futurs. Retourne le compte créé.
+   * Cree un compte donateur apres un don confirme. En mode distant, la
+   * fonction enregistre une demande en attente de validation (pending) sans
+   * ouvrir de session ; en mode local, la session est ouverte directement.
    */
   createDonorAccount: (input: {
     name: string;
     email: string;
     password?: string;
-  }) => Promise<{ ok: boolean; user?: AppUser; error?: string }>;
-  /** Compte participant/soumissionnaire dans le mode de démonstration local. */
+  }) => Promise<{
+    ok: boolean;
+    user?: AppUser;
+    pending?: boolean;
+    message?: string;
+    error?: string;
+  }>;
+  /**
+   * Compte participant/soumissionnaire. En mode distant, enregistre une
+   * demande en attente de validation (pending) sans ouvrir de session.
+   */
   createApplicantAccount: (input: {
     name: string;
     email: string;
     password: string;
     profile: 'participant' | 'soumissionnaire';
-  }) => Promise<{ ok: boolean; user?: AppUser; error?: string }>;
+  }) => Promise<{
+    ok: boolean;
+    user?: AppUser;
+    pending?: boolean;
+    message?: string;
+    error?: string;
+  }>;
   /** Soumet une inscription en attente de validation par l'administration. */
   register: (input: {
     name: string;
     email: string;
     password: string;
     space: Space;
-  }) => Promise<{ ok: boolean; error?: string }>;
-  /** Liste les inscriptions (tableau de bord admin). */
+  }) => Promise<{
+    ok: boolean;
+    pending?: boolean;
+    message?: string;
+    error?: string;
+  }>;
+  /**
+   * Liste les inscriptions (tableau de bord admin). En mode distant, la liste
+   * est chargée en arrière-plan et mise à jour via l'abonnement temps réel.
+   */
   listRegistrations: () => Registration[];
   /** Valide une inscription : crée le compte et le passe à approuvé. */
   approveRegistration: (id: string) => Promise<{ ok: boolean; error?: string }>;
@@ -122,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   });
 
+  const [remoteRegistrations, setRemoteRegistrations] = useState<Registration[]>([]);
   const [authLoading, setAuthLoading] = useState(CONTENT_MODE === 'supabase');
   const backendUser = (remote: User): AppUser => {
     const admin = remote.app_metadata.role === 'admin';
@@ -289,12 +334,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // passe pour permettre la connexion ulterieure.
   const createDonorAccount = useCallback(
     async (input: { name: string; email: string; password?: string }) => {
-      if (CONTENT_MODE === 'supabase')
-        return {
-          ok: false,
-          error:
-            'Ce parcours de création de compte reste à raccorder à Supabase. Aucun compte local ne sera créé en mode distant.',
-        };
+      if (CONTENT_MODE === 'supabase') {
+        try {
+          const { error } = await getBackendClient()
+            .rpc('submit_account_request', {
+              p_full_name: input.name.trim(),
+              p_email: input.email.trim(),
+              p_requested_space: 'donateur',
+              p_applicant_profile: null,
+              p_consent_version: CONSENT_VERSION,
+              p_idempotency_key: crypto.randomUUID(),
+            });
+          if (error)
+            return {
+              ok: false,
+              error: remoteError(
+                error.message,
+                'Envoi de la demande impossible. Réessayez dans un instant.',
+              ),
+            };
+          return {
+            ok: true,
+            pending: true,
+            message:
+              'Votre demande de compte donateur a été enregistrée. Elle sera activée après validation par l’administration ASM ; vous recevrez un e-mail dès qu’elle sera traitée.',
+          };
+        } catch {
+          return {
+            ok: false,
+            error: 'Service indisponible. Réessayez dans un instant.',
+          };
+        }
+      }
       await new Promise((resolve) => setTimeout(resolve, 300));
       const email = input.email.trim().toLowerCase();
       const name = input.name.trim();
@@ -376,12 +447,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string;
       space: Space;
     }) => {
-      if (CONTENT_MODE === 'supabase')
-        return {
-          ok: false,
-          error:
-            'Ce parcours de création de compte reste à raccorder à Supabase. Aucun compte local ne sera créé en mode distant.',
-        };
+      if (CONTENT_MODE === 'supabase') {
+        if (input.space === 'admin') {
+          return {
+            ok: false,
+            error:
+              'Le compte administrateur est unique et ne peut pas être créé via l’inscription.',
+          };
+        }
+        try {
+          const { error } = await getBackendClient()
+            .rpc('submit_account_request', {
+              p_full_name: input.name.trim(),
+              p_email: input.email.trim(),
+              p_requested_space: input.space,
+              p_applicant_profile: null,
+              p_consent_version: CONSENT_VERSION,
+              p_idempotency_key: crypto.randomUUID(),
+            });
+          if (error)
+            return {
+              ok: false,
+              error: remoteError(
+                error.message,
+                'Envoi de la demande impossible. Réessayez dans un instant.',
+              ),
+            };
+          return {
+            ok: true,
+            pending: true,
+            message:
+              'Votre demande a été envoyée à l’administration ASM. Vous recevrez un e-mail dès qu’elle aura été validée.',
+          };
+        } catch {
+          return {
+            ok: false,
+            error: 'Service indisponible. Réessayez dans un instant.',
+          };
+        }
+      }
       await new Promise((resolve) => setTimeout(resolve, 300));
       const name = input.name.trim();
       const email = input.email.trim().toLowerCase();
@@ -435,12 +539,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string;
       profile: 'participant' | 'soumissionnaire';
     }) => {
-      if (CONTENT_MODE === 'supabase')
-        return {
-          ok: false,
-          error:
-            'Ce parcours de création de compte reste à raccorder à Supabase. Aucun compte local ne sera créé en mode distant.',
-        };
+      if (CONTENT_MODE === 'supabase') {
+        try {
+          const { error } = await getBackendClient()
+            .rpc('submit_account_request', {
+              p_full_name: input.name.trim(),
+              p_email: input.email.trim(),
+              p_requested_space: 'participant',
+              p_applicant_profile: input.profile,
+              p_consent_version: CONSENT_VERSION,
+              p_idempotency_key: crypto.randomUUID(),
+            });
+          if (error)
+            return {
+              ok: false,
+              error: remoteError(
+                error.message,
+                'Envoi de la demande impossible. Réessayez dans un instant.',
+              ),
+            };
+          return {
+            ok: true,
+            pending: true,
+            message:
+              'Votre demande de compte participant a été enregistrée. Vous pourrez vous connecter après validation par l’administration ASM.',
+          };
+        } catch {
+          return {
+            ok: false,
+            error: 'Service indisponible. Réessayez dans un instant.',
+          };
+        }
+      }
       try {
         const email = input.email.trim().toLowerCase();
         const taken =
@@ -477,12 +607,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Valide une inscription : crée le compte (pour la connexion) et approuve
   const approveRegistration = useCallback(async (id: string) => {
-    if (CONTENT_MODE === 'supabase')
-      return {
-        ok: false,
-        error:
-          'Ce parcours de création de compte reste à raccorder à Supabase. Aucun compte local ne sera créé en mode distant.',
-      };
+    if (CONTENT_MODE === 'supabase') {
+      try {
+        const { error } = await getBackendClient()
+          .rpc('decide_account_request', {
+            p_request_id: id,
+            p_decision: 'approved',
+          });
+        if (error) return { ok: false, error: error.message };
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Validation impossible. Réessayez.' };
+      }
+    }
 
     await new Promise((resolve) => setTimeout(resolve, 200));
     const regs = readRegistrations();
@@ -525,12 +662,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Refuse une inscription
   const rejectRegistration = useCallback(async (id: string) => {
-    if (CONTENT_MODE === 'supabase')
-      return {
-        ok: false,
-        error:
-          'Ce parcours de création de compte reste à raccorder à Supabase. Aucun compte local ne sera créé en mode distant.',
-      };
+    if (CONTENT_MODE === 'supabase') {
+      try {
+        const { error } = await getBackendClient()
+          .rpc('decide_account_request', {
+            p_request_id: id,
+            p_decision: 'rejected',
+          });
+        if (error) return { ok: false, error: error.message };
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Refus impossible. Réessayez.' };
+      }
+    }
 
     await new Promise((resolve) => setTimeout(resolve, 200));
     const regs = readRegistrations();
@@ -550,9 +694,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const listRegistrations = useCallback(
-    () => (CONTENT_MODE === 'supabase' ? [] : readRegistrations()),
-    [],
+    (): Registration[] =>
+      CONTENT_MODE === 'supabase' ? remoteRegistrations : readRegistrations(),
+    [remoteRegistrations],
   );
+
+  // Mode distant : charge les demandes de compte et les maintient à jour.
+  useEffect(() => {
+    if (CONTENT_MODE !== 'supabase') return;
+    let cancelled = false;
+    const client = getBackendClient();
+    const mapRemote = (rows: {
+      id: string;
+      full_name: string;
+      email: string;
+      requested_space: Space;
+      status: RegistrationStatus;
+      created_at: string;
+    }[]): Registration[] =>
+      rows.map((row) => ({
+        id: row.id,
+        name: row.full_name,
+        email: row.email,
+        password: '',
+        space: row.requested_space,
+        status: row.status,
+        createdAt: row.created_at,
+      }));
+    const refresh = async () => {
+      try {
+        const { data, error } = await client
+          .from('account_requests')
+          .select(
+            'id, full_name, email, requested_space, status, created_at',
+          )
+          .order('created_at', { ascending: false });
+        if (!cancelled && !error && Array.isArray(data))
+          setRemoteRegistrations(mapRemote(data));
+      } catch {
+        // Le panneau admin réessaiera au prochain rendu ou via l'abonnement.
+      }
+    };
+    void refresh();
+    const channel = client
+      .channel('account-requests-admin')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'account_requests' },
+        () => void refresh(),
+      )
+      .subscribe();
+    return () => {
+      cancelled = true;
+      void client.removeChannel(channel);
+    };
+  }, []);
 
   const value = useMemo(
     () => ({

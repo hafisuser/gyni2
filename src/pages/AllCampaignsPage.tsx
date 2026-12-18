@@ -82,6 +82,7 @@ export default function AllCampaignsPage() {
       email: user.email,
     });
     if (res.ok) {
+      // Mode local uniquement : session déjà ouverte, confirmation immédiate.
       await sendAccountConfirmationEmail({
         email: user.email,
         name: user.name,

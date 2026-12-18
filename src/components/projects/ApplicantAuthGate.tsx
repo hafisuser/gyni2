@@ -17,6 +17,8 @@ export default function ApplicantAuthGate() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Mode distant : demande de compte enregistrée, en attente de validation.
+  const [pendingMessage, setPendingMessage] = useState('');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -29,12 +31,17 @@ export default function ApplicantAuthGate() {
       );
     setBusy(true);
     try {
-      const result =
+      let result: { ok: boolean; error?: string; pending?: boolean; message?: string };
+      result =
         mode === 'login'
           ? await login(email, password)
           : await createApplicantAccount({ name, email, password, profile });
       if (!result.ok) setError(result.error ?? 'Impossible de poursuivre.');
-      else {
+      else if (result.pending) {
+        setPendingMessage(result.message ?? '');
+        setPassword('');
+        setConfirmation('');
+      } else {
         setPassword('');
         setConfirmation('');
       }
@@ -46,6 +53,26 @@ export default function ApplicantAuthGate() {
       setBusy(false);
     }
   };
+
+  if (pendingMessage)
+    return (
+      <div className="rounded-xl border border-[#FC640F]/30 bg-[#FC640F]/5 p-5">
+        <h3 className="text-lg font-semibold">
+          Demande de compte envoyée
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed">{pendingMessage}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setPendingMessage('');
+            setMode('login');
+          }}
+          className="mt-4 rounded-xl bg-[#1B1A1B] px-5 py-3 text-white"
+        >
+          Aller à la connexion
+        </button>
+      </div>
+    );
 
   if (user)
     return (

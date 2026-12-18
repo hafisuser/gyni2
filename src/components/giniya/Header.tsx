@@ -1104,13 +1104,6 @@ export default function Header() {
                     : t('modal.volunteerSubtitle')}
                 </p>
 
-                <p
-                  role="note"
-                  className="text-sm text-[#115334]"
-                >
-                  {t('publicForms.notice')}
-                </p>
-
                 {formPending ? (
                   <p
                     className="text-[18px] leading-[1.35] tracking-[-0.02em] text-[#115334] text-center"

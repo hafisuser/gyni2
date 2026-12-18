@@ -501,13 +501,6 @@ export default function Donation() {
               >
                 {t('donation.contactLabel')}
               </h3>
-              <p
-                role="note"
-                className="mb-4 text-sm text-[#F9F4EC]"
-              >
-                {t('publicForms.notice')}
-              </p>
-
               <div className="w-full flex flex-col gap-3">
                 <input
                   type="text"

@@ -701,7 +701,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Mode distant : charge les demandes de compte et les maintient à jour.
   useEffect(() => {
-    if (CONTENT_MODE !== 'supabase') return;
+    if (CONTENT_MODE !== 'supabase' || user?.space !== 'admin') return;
     let cancelled = false;
     const client = getBackendClient();
     const mapRemote = (rows: {
@@ -748,7 +748,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       void client.removeChannel(channel);
     };
-  }, []);
+  }, [user]);
 
   const value = useMemo(
     () => ({

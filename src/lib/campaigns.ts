@@ -38,6 +38,17 @@ export interface Campaign {
   featured: boolean;
 }
 
+/** Campagnes mises en avant sur l’accueil, dans l’ordre éditorial choisi. */
+export const HOME_CAMPAIGN_IDS = [5, 10, 9] as const;
+
+/** Utilise les données du catalogue courant sans réintroduire de campagne supprimée. */
+export function selectHomeCampaigns<T extends { item: Campaign }>(campaigns: T[]): T[] {
+  return HOME_CAMPAIGN_IDS.flatMap((id) => {
+    const campaign = campaigns.find(({ item }) => item.id === id);
+    return campaign ? [campaign] : [];
+  });
+}
+
 /** Renvoie la valeur localisée d'un champ selon la langue. */
 export function campaignField(
   field: Localized,

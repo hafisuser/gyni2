@@ -1,6 +1,6 @@
 import { useContent } from '@/components/content/contentContext';
 import { ContentStatus } from '@/components/content/ContentProvider';
-import { campaignField } from '@/lib/campaigns';
+import { campaignField, selectHomeCampaigns } from '@/lib/campaigns';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -103,8 +103,7 @@ export default function Campaigns() {
   const { campaigns } = useContent();
 
   const { t, lang } = useLanguage();
-  const CAMPAIGNS_DATA: CampaignItem[] = campaigns
-    .slice(0, 3)
+  const CAMPAIGNS_DATA: CampaignItem[] = selectHomeCampaigns(campaigns)
     .map(({ item: c }) => ({
       id: `campaign-${c.id}`,
       title: campaignField(c.name, lang),

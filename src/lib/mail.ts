@@ -123,7 +123,7 @@ export async function notifyAdminOfRegistration(params: {
   await new Promise((resolve) => setTimeout(resolve, 300));
   console.info(`[mail] → admin | ${subject}`, body);
   pushOutbox({
-    to: 'admin@amour-solidarite.org',
+    to: 'contact@as-mondial.com',
     subject,
     body,
     sentAt: new Date().toISOString(),

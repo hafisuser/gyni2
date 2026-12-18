@@ -2,7 +2,7 @@
 
 ## Décision retenue
 
-Adresse validée par le propriétaire : **`contact@amour-solidarite.org`**.
+Adresse validée par le propriétaire : **`contact@as-mondial.com`**.
 
 La première inscription **Supabase Auth**, sur une base dont Auth est encore vide au moment de l’installation de la règle, est réservée à cette adresse. Le compte reçoit automatiquement `app_metadata.role = admin` **après confirmation de son e-mail**, pas à la simple saisie du formulaire. Les autres inscriptions sont bloquées pendant cette initialisation. Une fois la règle consommée, aucune inscription ultérieure n’obtient automatiquement le rôle admin.
 
@@ -10,11 +10,12 @@ Ce mécanisme prépare la base ; **il n’active pas le formulaire d’inscripti
 
 ## Fichiers
 
-- Migration : `supabase/migrations/20261201050000_reserve_first_administrator.sql`.
+- Migration initiale : `supabase/migrations/20261201050000_reserve_first_administrator.sql`.
+- Migration de mise à jour de l’adresse : `supabase/migrations/20261217130000_update_first_admin_email.sql` (à appliquer après les migrations précédentes).
 - Diagnostic en lecture seule : `supabase/checks/first-administrator.sql`.
 - Tests : `tests/firstAdminBootstrap.test.mjs`, plus la chaîne complète dans `tests/supabaseReadiness.test.mjs`.
 
-Cette migration est la **septième** de la chaîne actuelle ; elle ne doit pas être exécutée une seconde fois sur une base déjà migrée. Voir `supabase-integration.md` pour la comparaison du schéma réel et le déploiement contrôlé. Elle ne crée aucun utilisateur ni mot de passe et n’envoie aucun e-mail.
+La migration initiale est la septième de la chaîne et ne doit pas être rejouée. La migration de mise à jour change l’adresse uniquement si la réservation est armée ou bloquée ; elle s’arrête si un compte est déjà réservé ou si la règle est consommée. Elle ne réarme jamais la règle et ne promeut aucun compte existant. Voir `supabase-integration.md` pour la comparaison du schéma réel et le déploiement contrôlé. Elle ne crée aucun utilisateur ni mot de passe et n’envoie aucun e-mail.
 
 ## Fonctionnement côté serveur
 
@@ -36,7 +37,7 @@ Ce dispositif limite **l’attribution automatique initiale**, pas les pouvoirs 
 - Vérifier `Authentication → Users` : aucune ligne avant installation, comme indiqué par le propriétaire. Ne pas créer un compte de test avant d’avoir installé cette règle sur une base neuve.
 - **Activer la confirmation d’e-mail** dans les réglages du fournisseur Email. Le déclencheur se fie au champ serveur `email_confirmed_at` : il ne peut pas prouver depuis PostgreSQL que le fournisseur a réellement livré un e-mail. Si la confirmation est désactivée ou simulée par un opérateur Auth, la garantie de maîtrise de la boîte n’est plus assurée. Ne pas ouvrir les inscriptions dans cette configuration.
 - Configurer et tester l’expéditeur/SMTP Auth ainsi que les URL de retour autorisées. La configuration locale n’active pas ces réglages sur le projet hébergé.
-- Vérifier l’accès effectif à la boîte `contact@amour-solidarite.org` ; n’utiliser aucun mot de passe réel dans le mode local de démonstration.
+- Vérifier l’accès effectif à la boîte `contact@as-mondial.com` ; n’utiliser aucun mot de passe réel dans le mode local de démonstration.
 - Laisser l’inscription publique fermée durant la préparation. Employer ensuite un parcours initial contrôlé, réellement raccordé à Auth avec confirmation, ou une invitation opérateur avec son parcours d’acceptation/définition du mot de passe préalablement testé. Les écrans de retour et de définition du mot de passe restent à finaliser dans le site : ne pas présumer qu’un simple bouton d’invitation suffit à achever l’onboarding.
 - Examiner les autres triggers Auth installés par Bolt ou d’anciens outils : aucun ne doit écraser les métadonnées de confiance ou auto-confirmer l’utilisateur. Ils n’ont pas été inspectés à distance ici.
 
@@ -73,4 +74,4 @@ Tests PostgreSQL embarqués : adresse/casse réservées, refus des autres adress
 
 **Limite :** PGlite ne remplace pas un test multi-connexions du service Auth/PostgreSQL hébergé. La contention réelle, la livraison du mail, le JWT, les autres triggers Bolt et l’accès au tableau de bord doivent encore être testés sur le projet réel.
 
-**Aucune migration distante, inscription ou attribution de rôle réelle n’a été effectuée depuis cette session : Supabase n’est pas encore connecté à Arena.**
+**La présence du code dans le dépôt ne signifie pas que les migrations ont été appliquées au projet distant, ni qu’un compte réel a été créé.**

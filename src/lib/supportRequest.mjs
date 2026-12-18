@@ -3,7 +3,7 @@ export const SUPPORT_MAX_FILE_BYTES = 2 * 1024 * 1024;
 export const SUPPORT_MAX_BODY_BYTES = 2_850_000;
 export const SUPPORT_ACCEPT =
   '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
-export const SUPPORT_ADMIN_EMAIL = 'contact@amour-solidarite.org';
+export const SUPPORT_ADMIN_EMAIL = 'contact@as-mondial.com';
 
 export function validateSupportFields(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input))

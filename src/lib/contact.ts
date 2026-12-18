@@ -5,4 +5,4 @@ export const ASM_PHONE = {
   href: 'tel:+33748265449',
 } as const;
 
-export const ASM_EMAIL = 'contact@amour-solidarite.org';
+export const ASM_EMAIL = 'contact@as-mondial.com';

@@ -37,7 +37,7 @@ Après la transaction d’enregistrement, le candidat est dirigé vers `/partici
 
 « Imprimer / Enregistrer en PDF » appelle l’impression du navigateur. La feuille A4 exclut navigation et commandes, conserve les textes complets et les six parties, et inclut un inventaire des pièces jointes. Les fichiers binaires ne sont pas incorporés au PDF : ils restent téléchargeables séparément depuis l’aperçu et l’historique.
 
-« Préparer l’e-mail à ASM » ouvre un lien `mailto:` vers `contact@amour-solidarite.org`, l’adresse de contact déjà affichée dans le pied de page. Le sujet et le brouillon reprennent le programme et la référence du dossier. Le candidat doit enregistrer le PDF, le joindre avec les justificatifs dans sa propre messagerie, puis envoyer lui-même le message. Aucun service d’e-mail simulé n’est utilisé pour prétendre envoyer ce dossier ; les pièces jointes ne sont pas ajoutées automatiquement. Le site ne peut pas constater l’envoi ni la réception du message et ne change donc pas le statut local en « reçu » ou « envoyé ».
+« Préparer l’e-mail à ASM » ouvre un lien `mailto:` vers `contact@as-mondial.com`, l’adresse de contact déjà affichée dans le pied de page. Le sujet et le brouillon reprennent le programme et la référence du dossier. Le candidat doit enregistrer le PDF, le joindre avec les justificatifs dans sa propre messagerie, puis envoyer lui-même le message. Aucun service d’e-mail simulé n’est utilisé pour prétendre envoyer ce dossier ; les pièces jointes ne sont pas ajoutées automatiquement. Le site ne peut pas constater l’envoi ni la réception du message et ne change donc pas le statut local en « reçu » ou « envoyé ».
 
 ## Avant une ouverture aux candidatures réelles
 

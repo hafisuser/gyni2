@@ -2,7 +2,7 @@ import type { ProjectApplication } from './projectApplications';
 import { APPLICATION_STEPS, fieldsForStep } from './projectApplicationForm';
 
 /** Adresse de contact déjà affichée dans le pied de page du site. */
-export const ASM_APPLICATION_EMAIL = 'contact@amour-solidarite.org';
+export const ASM_APPLICATION_EMAIL = 'contact@as-mondial.com';
 
 export function applicationPreviewPath(id: string): string {
   return `/participant/candidatures/${encodeURIComponent(id)}`;

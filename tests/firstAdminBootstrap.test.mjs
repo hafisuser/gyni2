@@ -281,3 +281,32 @@ test('sécurité bootstrap : schéma privé, pas de lecture/écriture/RPC client
     await db.close();
   }
 });
+
+test('changement d’adresse : nouvelle réservation sans réarmement ni promotion', async () => {
+  const update = await readFile(new URL('../supabase/migrations/20261217130000_update_first_admin_email.sql', import.meta.url), 'utf8');
+  const db = await fixture();
+  try {
+    await db.exec(update);
+    assert.equal((await state(db)).reserved_email, 'contact@as-mondial.com');
+    await assert.rejects(() => insert(db, A, OWNER), /réservée/);
+    await insert(db, B, 'contact@as-mondial.com');
+    assert.equal((await state(db)).state, 'pending_confirmation');
+    await db.query('update auth.users set email_confirmed_at=now() where id=$1', [B]);
+    assert.equal((await user(db, B)).raw_app_meta_data.role, 'admin');
+  } finally { await db.close(); }
+  const pending = await fixture();
+  try {
+    await insert(pending, A, OWNER);
+    await assert.rejects(() => pending.exec(update), /intervention opérateur/);
+    await pending.exec('ROLLBACK');
+    assert.equal((await state(pending)).reserved_email, OWNER);
+    assert.equal((await state(pending)).state, 'pending_confirmation');
+  } finally { await pending.close(); }
+  const blocked = await fixture([[C, 'existing@example.org', true]]);
+  try {
+    await blocked.exec(update);
+    assert.equal((await state(blocked)).state, 'blocked_existing_users');
+    assert.equal((await state(blocked)).reserved_email, 'contact@as-mondial.com');
+    assert.notEqual((await user(blocked, C)).raw_app_meta_data.role, 'admin');
+  } finally { await blocked.close(); }
+});

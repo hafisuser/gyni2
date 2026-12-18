@@ -393,7 +393,7 @@ export default function SpaceLayout({
                 href={
                   memberSpace
                     ? '#member-messages'
-                    : 'mailto:contact@amour-solidarite.org'
+                    : 'mailto:contact@as-mondial.com'
                 }
                 aria-label={
                   memberSpace

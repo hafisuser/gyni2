@@ -1,4 +1,3 @@
-import { CONTENT_MODE } from '@/lib/backend';
 import { useState, type FormEvent } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -13,7 +12,7 @@ import {
   UserPlus,
   CheckCircle2,
 } from 'lucide-react';
-import { useAuth, DEMO_ACCOUNTS } from '@/auth/AuthContext';
+import { useAuth } from '@/auth/AuthContext';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { notifyAdminOfRegistration } from '@/lib/mail';
 
@@ -59,12 +58,6 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const fillDemo = (demoEmail: string, demoPassword: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    setError('');
   };
 
   const toggleMode = () => {
@@ -473,36 +466,7 @@ export default function Login() {
             </div>
           )}
 
-          {/* Comptes démo */}
-          {mode === 'login' && CONTENT_MODE === 'local' && (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-3 text-[12px] text-[#115334]/50">
-                <div className="h-px flex-1 bg-[#115334]/15" />
-                {t('auth.demoTitle')}
-                <div className="h-px flex-1 bg-[#115334]/15" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {DEMO_ACCOUNTS.map((account) => (
-                  <button
-                    key={account.id}
-                    type="button"
-                    onClick={() => fillDemo(account.email, account.password)}
-                    className="text-left bg-[#FDFBF2] border border-[#115334]/12 rounded-[10px] px-3 py-2.5 transition-all hover:border-[#FA4E2B] hover:bg-[#FDFBF2]/80"
-                  >
-                    <span className="block text-[12px] font-semibold text-[#115334]">
-                      {t(`space.${account.space}.label`)}
-                    </span>
-                    <span className="block text-[11px] text-[#115334]/55 truncate">
-                      {account.email}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] text-[#115334]/45 leading-relaxed">
-                {t('auth.demoHint')}
-              </p>
-            </div>
-          )}
+
         </div>
       </div>
     </div>

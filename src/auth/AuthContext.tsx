@@ -26,55 +26,6 @@ export interface AppUser {
   role: string;
 }
 
-interface DemoAccount {
-  id: string;
-  email: string;
-  password: string;
-  name: string;
-  space: Space;
-  role: string;
-}
-
-/**
- * Comptes démo par espace.
- * Mode local uniquement. En mode Supabase, connexion réelle et rôle admin
- * lu exclusivement dans app_metadata ; aucune session démo n’est restaurée.
- */
-export const DEMO_ACCOUNTS: DemoAccount[] = [
-  {
-    id: 'u-admin',
-    email: 'admin@amour-solidarite.org',
-    password: 'admin123',
-    name: 'Camille Laurent',
-    space: 'admin',
-    role: 'Administrateur',
-  },
-  {
-    id: 'u-participant',
-    email: 'participant@amour-solidarite.org',
-    password: 'participant123',
-    name: 'Amina Diop',
-    space: 'participant',
-    role: 'Bénéficiaire',
-  },
-  {
-    id: 'u-donateur',
-    email: 'donateur@amour-solidarite.org',
-    password: 'donateur123',
-    name: 'Sophie Martin',
-    space: 'donateur',
-    role: 'Donatrice',
-  },
-  {
-    id: 'u-commercial',
-    email: 'commercial@amour-solidarite.org',
-    password: 'commercial123',
-    name: 'David Okafor',
-    space: 'commercial',
-    role: 'Responsable partenariats',
-  },
-];
-
 const STORAGE_KEY = 'asm-session';
 // Comptes creables automatiquement apres un don (pour detecter les doublons)
 const ACCOUNTS_KEY = 'asm-accounts';
@@ -163,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as AppUser;
-        if (parsed && parsed.email) return parsed;
+        if (parsed && parsed.email && !['u-admin', 'u-participant', 'u-donateur', 'u-commercial'].includes(parsed.id)) return parsed;
       }
     } catch {
       // ignore
@@ -246,22 +197,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Simule une latence réseau
     await new Promise((resolve) => setTimeout(resolve, 450));
     const emailLower = email.trim().toLowerCase();
-    const account = DEMO_ACCOUNTS.find(
-      (a) => a.email.toLowerCase() === emailLower,
-    );
     let appUser: AppUser;
-    if (account) {
-      if (account.password !== password) {
-        return { ok: false, error: 'Mot de passe incorrect.' };
-      }
-      appUser = {
-        id: account.id,
-        email: account.email,
-        name: account.name,
-        space: account.space,
-        role: account.role,
-      };
-    } else {
+    {
       // Compte créé après validation d'une inscription
       const reg = readRegistrations().find(
         (r) => r.email.toLowerCase() === emailLower && r.status === 'approved',
@@ -372,10 +309,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
-      // Verifie les doublons : comptes demo + comptes donateur + inscriptions
-      const existingEmails = new Set(
-        DEMO_ACCOUNTS.map((a) => a.email.toLowerCase()),
-      );
+      // Verifie les doublons : comptes donateur + inscriptions
+      const existingEmails = new Set<string>();
       readDonorAccounts().forEach((u) =>
         existingEmails.add(u.email.toLowerCase()),
       );
@@ -454,10 +389,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: 'Informations invalides.' };
       }
 
-      // Vérifie les doublons : comptes démo + inscriptions déjà traitées
-      const existingEmails = new Set(
-        DEMO_ACCOUNTS.map((a) => a.email.toLowerCase()),
-      );
+      // Vérifie les doublons : comptes existants et inscriptions déjà traitées
+      const existingEmails = new Set<string>();
       readApplicantAccounts().forEach((account) =>
         existingEmails.add(account.user.email.toLowerCase()),
       );
@@ -502,9 +435,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const email = input.email.trim().toLowerCase();
         const taken =
-          DEMO_ACCOUNTS.some(
-            (account) => account.email.toLowerCase() === email,
-          ) ||
           readDonorAccounts().some(
             (account) => account.email.toLowerCase() === email,
           ) ||

@@ -161,7 +161,7 @@ test('JSON-LD véridique : identité/contact, WebSite/page, sans offre ni montan
   const data = meta.structuredData;
   const organization = data['@graph'][0];
   assert.equal(organization['@type'], 'NGO');
-  assert.equal(organization.email, 'contact@amour-solidarite.org');
+  assert.equal(organization.email, 'contact@as-mondial.com');
   assert.equal(organization.telephone, '+33748265449');
   assert.deepEqual(organization.sameAs, [
     'https://www.instagram.com/asm_test/',

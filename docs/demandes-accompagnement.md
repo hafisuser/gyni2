@@ -21,7 +21,7 @@ Le bouton ouvre une fenêtre accessible, sans connexion ni création de compte, 
 - une pièce jointe facultative ;
 - bouton « Envoyer », état d’attente, résultat et fermeture.
 
-Le destinataire est **fixe côté serveur : `contact@amour-solidarite.org`**, l’adresse d’administration confirmée. L’e-mail du demandeur devient le `Reply-To`, pour pouvoir lui répondre directement. Il ne devient jamais l’expéditeur technique.
+Le destinataire est **fixe côté serveur : `contact@as-mondial.com`**, l’adresse d’administration confirmée. L’e-mail du demandeur devient le `Reply-To`, pour pouvoir lui répondre directement. Il ne devient jamais l’expéditeur technique.
 
 ## État réel de l’envoi
 
@@ -105,7 +105,7 @@ Avant activation, ASM doit valider les prestataires et leurs conditions de trait
 ## Recette avant ouverture réelle
 
 1. Contrôler les variables serveur et l’origine finale, la boîte de réception, les droits du fournisseur et l’expéditeur vérifié.
-2. Envoyer une demande de test **sans pièce**, puis avec un petit fichier de test non sensible. Vérifier la réception à `contact@amour-solidarite.org`, l’intégralité du texte/téléphone, le `Reply-To` et la pièce effectivement jointe.
+2. Envoyer une demande de test **sans pièce**, puis avec un petit fichier de test non sensible. Vérifier la réception à `contact@as-mondial.com`, l’intégralité du texte/téléphone, le `Reply-To` et la pièce effectivement jointe.
 3. Répondre depuis la boîte d’administration vers le compte de test, vérifier les indésirables et les événements de livraison du fournisseur. L’acceptation API seule ne suffit pas à affirmer la réception.
 4. Tester quotas Redis, expirations, panne de Redis et refus du fournisseur dans un environnement de recette distinct, sans épuiser le quota public ni toucher à de vraies demandes.
 5. Vérifier la limite de taille, l’origine refusée, les doubles clics, le réessai après perte réseau, le clavier, le mobile, la lecture des erreurs et la conservation de la saisie après échec.

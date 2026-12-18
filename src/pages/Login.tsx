@@ -12,7 +12,7 @@ import {
   UserPlus,
   CheckCircle2,
 } from 'lucide-react';
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth, type Space } from '@/auth/AuthContext';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { notifyAdminOfRegistration } from '@/lib/mail';
 
@@ -32,7 +32,7 @@ export default function Login() {
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regSpace, setRegSpace] = useState<
-    'admin' | 'participant' | 'donateur' | 'commercial'
+    Exclude<Space, 'admin'>
   >('participant');
   const [regError, setRegError] = useState('');
   const [regSubmitting, setRegSubmitting] = useState(false);
@@ -88,8 +88,7 @@ export default function Login() {
       email: regEmail,
       password: regPassword,
       space: regSpace,
-    });
-    setRegSubmitting(false);
+    });    setRegSubmitting(false);
     if (result.ok) {
       // Notifie l'administration de la nouvelle inscription à valider
       await notifyAdminOfRegistration({
@@ -373,14 +372,13 @@ export default function Login() {
                   value={regSpace}
                   onChange={(e) =>
                     setRegSpace(
-                      e.target.value as
-                        'admin' | 'participant' | 'donateur' | 'commercial',
+                      e.target.value as Exclude<Space, 'admin'>,
                     )
                   }
                   className="w-full bg-[#FDFBF2] border border-[#115334]/15 rounded-[12px] px-4 py-3.5 text-[15px] text-[#115334] focus:outline-none focus:border-[#FA4E2B] focus:ring-2 focus:ring-[#FA4E2B]/20 transition-all"
                 >
                   {(
-                    ['admin', 'participant', 'donateur', 'commercial'] as const
+                    ['participant', 'donateur', 'commercial'] as const
                   ).map((space) => (
                     <option key={space} value={space}>
                       {t(`space.${space}.label`)}

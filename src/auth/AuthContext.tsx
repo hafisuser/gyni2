@@ -388,6 +388,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!name || !email || !input.password) {
         return { ok: false, error: 'Informations invalides.' };
       }
+      // Un compte administrateur ne peut jamais être créé via l'inscription :
+      // le rôle admin est réservé au compte unique provisionné côté serveur.
+      if (input.space === 'admin') {
+        return {
+          ok: false,
+          error:
+            'Le compte administrateur est unique et ne peut pas être créé via l’inscription.',
+        };
+      }
 
       // Vérifie les doublons : comptes existants et inscriptions déjà traitées
       const existingEmails = new Set<string>();
@@ -483,6 +492,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (reg.status !== 'pending') {
       return { ok: false, error: 'Cette inscription a déjà été traitée.' };
+    }
+    // Aucune validation ne peut produire un compte administrateur.
+    if (reg.space === 'admin') {
+      return {
+        ok: false,
+        error:
+          'Un compte administrateur ne peut pas être créé via l’inscription.',
+      };
     }
 
     const appUser: AppUser = {

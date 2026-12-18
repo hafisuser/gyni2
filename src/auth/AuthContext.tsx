@@ -29,11 +29,12 @@ const remoteError = (message: string, fallback: string) => {
     return 'Cette demande a déjà été envoyée. Merci de patienter.';
   if (message.includes('invalide'))
     return 'Informations invalides. Vérifiez le nom et l’adresse e-mail.';
-  if (
-    message.includes('ne peut pas être utilisée') ||
-    message.includes('Administrateur authentifié')
-  )
+  if (message.includes('ne peut pas être utilisée'))
     return 'Cette adresse n’est pas autorisée ici.';
+  if (message.includes('Mot de passe invalide'))
+    return 'Le mot de passe doit contenir entre 6 et 72 caractères.';
+  if (message.includes('Administrateur authentifié'))
+    return 'Action réservée à l’administration. Connectez-vous avec un compte administrateur.';
   return fallback;
 };
 
@@ -344,6 +345,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               p_applicant_profile: null,
               p_consent_version: CONSENT_VERSION,
               p_idempotency_key: crypto.randomUUID(),
+              p_password: input.password ?? null,
             });
           if (error)
             return {
@@ -464,6 +466,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               p_applicant_profile: null,
               p_consent_version: CONSENT_VERSION,
               p_idempotency_key: crypto.randomUUID(),
+              p_password: input.password,
             });
           if (error)
             return {
@@ -549,6 +552,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               p_applicant_profile: input.profile,
               p_consent_version: CONSENT_VERSION,
               p_idempotency_key: crypto.randomUUID(),
+              p_password: input.password,
             });
           if (error)
             return {

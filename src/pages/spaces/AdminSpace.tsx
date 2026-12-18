@@ -706,8 +706,8 @@ export default function AdminSpace() {
                       {t('admin.lessonTitle')}
                     </h3>
                     <p className="text-[13px] text-[#6B7280]">
-                      Demandes locales en attente de validation — non raccordées
-                      à Supabase
+                      Demandes en attente de validation — la validation crée le
+                      compte avec le mot de passe choisi lors de l'inscription
                     </p>
                   </div>
                   <button

@@ -1097,7 +1097,7 @@ export default function Header() {
 
                 <p
                   role="note"
-                  className="rounded-lg bg-amber-100 p-3 text-sm text-amber-950"
+                  className="text-sm text-[#115334]"
                 >
                   {t('publicForms.notice')}
                 </p>

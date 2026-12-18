@@ -8,7 +8,7 @@ export interface DonorEntry extends Donation {
 export const DONOR_STATUS: Record<DonorEntry['status'], string> = {
   simulation: 'Simulation locale',
   pending: 'En attente de confirmation',
-  confirmed: 'Confirmé par le service de paiement',
+  confirmed: 'Confirmé',
   refunded: 'Remboursé',
 };
 export const DONATION_METHODS = {

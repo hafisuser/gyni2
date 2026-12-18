@@ -1,4 +1,5 @@
 import MemberMessaging from '@/components/member/MemberMessaging';
+import AdminBankTransfers from '@/components/member/AdminBankTransfers';
 import { useMemberWorkspace } from '@/components/member/memberContext';
 import { memberConversations } from '@/lib/memberWorkspace';
 import AdminContentManager from '@/components/content/AdminContentManager';
@@ -437,6 +438,7 @@ export default function AdminSpace() {
             id="admin-dashboard"
             className="flex-1 flex flex-col gap-6 min-w-0 scroll-mt-28"
           >
+            <AdminBankTransfers />
             <label className="flex flex-col gap-2 lg:hidden text-sm font-medium">
               Navigation admin
               <select

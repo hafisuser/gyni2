@@ -14,6 +14,7 @@ import { useMemberWorkspace } from '@/components/member/memberContext';
 import ProfilePhotoEditor from '@/components/member/ProfilePhotoEditor';
 import MemberMessaging from '@/components/member/MemberMessaging';
 import MemberNotifications from '@/components/member/MemberNotifications';
+import BankTransferDeclaration from '@/components/member/BankTransferDeclaration';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth } from '@/auth/AuthContext';
 import { CONTENT_MODE } from '@/lib/backend';
@@ -201,6 +202,7 @@ export default function DonateurSpace() {
         </>
       }
     >
+      <BankTransferDeclaration onDeclared={refresh} />
       <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
         {CONTENT_MODE === 'local'
           ? 'Mode démonstration : cet historique contient uniquement les dons simulés enregistrés dans ce navigateur. Aucun paiement réel n’est traité ou vérifié, et aucun prélèvement mensuel n’est activé.'

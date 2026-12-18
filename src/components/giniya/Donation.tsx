@@ -494,7 +494,7 @@ export default function Donation() {
               </h3>
               <p
                 role="note"
-                className="mb-4 rounded-lg bg-[#F9F4EC] p-3 text-sm text-[#115334]"
+                className="mb-4 text-sm text-[#F9F4EC]"
               >
                 {t('publicForms.notice')}
               </p>

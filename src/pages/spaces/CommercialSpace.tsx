@@ -41,6 +41,7 @@ import { useMemberWorkspace } from '@/components/member/memberContext';
 import ProfilePhotoEditor from '@/components/member/ProfilePhotoEditor';
 import MemberMessaging from '@/components/member/MemberMessaging';
 import MemberNotifications from '@/components/member/MemberNotifications';
+import MemberDonations from '@/components/member/MemberDonations';
 import {
   DashboardContent,
   StatCard,
@@ -386,6 +387,7 @@ export default function CommercialSpace() {
         </>
       }
     >
+      <MemberDonations />
       <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
         {CONTENT_MODE === 'local'
           ? 'Mode local : les fiches, objectifs et échanges restent dans ce navigateur. Aucun partenariat n’est transmis ni validé par ASM.'

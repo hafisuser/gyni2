@@ -4,15 +4,15 @@ import { ContentStatus } from '@/components/content/ContentProvider';
  * PAGE « TOUS LES CAMPAGNES » — liste des programmes de collecte dans le
  * design de la section « Campagnes en Cours » du site principal.
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { useAuth } from '@/auth/AuthContext';
-import { sendAccountConfirmationEmail } from '@/lib/mail';
+import SupportModal from '@/components/campaigns/SupportModal';
 import {
   type Campaign,
   campaignField,
+  campaignForCard,
   type Lang,
   type Localized,
 } from '@/lib/campaigns';
@@ -49,7 +49,6 @@ function buildCampaignsData(lang: Lang, CAMPAIGNS: Campaign[]): CampaignItem[] {
 
 export default function AllCampaignsPage() {
   const { t, lang } = useLanguage();
-  const { user, createDonorAccount } = useAuth();
   const navigate = useNavigate();
   const { campaigns } = useContent();
   const CAMPAIGNS_DATA = buildCampaignsData(
@@ -62,34 +61,25 @@ export default function AllCampaignsPage() {
     type: 'donate' | 'details';
     campaign?: CampaignItem;
   } | null>(null);
-  const [donating, setDonating] = useState(false);
+  const [supportCampaign, setSupportCampaign] = useState<Campaign | null>(null);
+  const [supportError, setSupportError] = useState('');
+  const closeSupport = useCallback(() => setSupportCampaign(null), []);
 
   // Carte active au survol (une seule à la fois, comme dans la section).
   const activeIndex = hoveredIndex ?? 0;
 
   const handleAction = (type: 'donate' | 'details', campaign: CampaignItem) => {
+    setSupportError('');
     setModalState({ type, campaign });
   };
 
-  const handleDonate = async () => {
-    if (!user) {
-      navigate('/connexion');
-      return;
-    }
-    setDonating(true);
-    const res = await createDonorAccount({
-      name: user.name,
-      email: user.email,
-    });
-    if (res.ok) {
-      // Mode local uniquement : session déjà ouverte, confirmation immédiate.
-      await sendAccountConfirmationEmail({
-        email: user.email,
-        name: user.name,
-      });
-    }
-    setDonating(false);
+  const handleDonate = () => {
+    if (modalState?.type !== 'donate') { setModalState(null); return; }
+    const campaign = modalState.campaign && campaignForCard(campaigns, modalState.campaign.id);
+    if (!campaign) { setSupportError('Cette campagne n’est plus disponible.'); return; }
+    setSupportError('');
     setModalState(null);
+    setSupportCampaign(campaign);
   };
 
   return (
@@ -223,28 +213,23 @@ export default function AllCampaignsPage() {
                   </div>
                 )}
 
+                {supportError && <p role="alert" className="text-sm text-red-700">{supportError}</p>}
                 <button
                   type="button"
                   onClick={handleDonate}
-                  disabled={donating}
                   className="mt-2 w-full h-[48px] bg-[#115334] hover:bg-[#0E4630] disabled:opacity-70 text-[#F9F4EC] rounded-[10px] text-[20px] tracking-[-0.03em] cursor-pointer transition-colors duration-300"
                   style={{ fontFamily: "'Averia Serif Libre', serif" }}
                 >
                   {modalState.type === 'donate'
-                    ? donating
-                      ? '…'
-                      : t('campaigns.modalProceed')
+                    ? t('campaigns.modalProceed')
                     : t('campaigns.modalClose')}
                 </button>
-                {modalState.type === 'donate' && !user && (
-                  <p className="text-center text-[13px] text-[#115334]/60 -mt-2">
-                    {t('campaigns.signInToSupport')}
-                  </p>
-                )}
+
               </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
+        {supportCampaign && <SupportModal campaign={supportCampaign} onClose={closeSupport} />}
       </div>
     </main>
   );

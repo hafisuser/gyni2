@@ -129,19 +129,19 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
       key: 'virement',
       label: t('support.method.virement'),
       icon: Banknote,
-      enabled: config.bankTransfer.enabled,
+      enabled: CONTENT_MODE === 'local' && config.bankTransfer.enabled,
     },
     {
       key: 'card',
       label: t('support.method.card'),
       icon: CreditCard,
-      enabled: config.card.enabled,
+      enabled: CONTENT_MODE === 'local' && config.card.enabled,
     },
     {
       key: 'crypto',
       label: t('support.method.crypto'),
       icon: Coins,
-      enabled: config.cryptos.length > 0,
+      enabled: CONTENT_MODE === 'local' && config.cryptos.length > 0,
     },
   ];
 
@@ -379,6 +379,10 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
                     </p>
                   </div>
 
+                  <p role="note" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                    {CONTENT_MODE === 'local' ? t('support.coordonneesFictives') : t('support.paymentUnavailable')}
+                  </p>
+
                   <Field label={t('support.nom')}>
                     <input
                       value={name}
@@ -447,7 +451,7 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
                       {t('support.choisirMode')}
                     </h4>
                     <p className="text-[14px] text-[#1B1A1B]/70">
-                      {t('support.coordonneesFictives')}
+                      {CONTENT_MODE === 'local' ? t('support.coordonneesFictives') : t('support.paymentUnavailable')}
                     </p>
                   </div>
 

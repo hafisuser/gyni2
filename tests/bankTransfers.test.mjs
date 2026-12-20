@@ -46,5 +46,18 @@ test('déclarations : isolation, idempotence, validation et confirmation réserv
     await assert.rejects(() => db.query('select * from public.donor_transfer_confirmations'));
     await db.exec('RESET ROLE');
     assert.equal((await db.query('select confirmed_by from public.donor_transfer_confirmations')).rows[0].confirmed_by, admin);
+    const memberMigration = await readFile(new URL('../supabase/migrations/20261219120000_member_bank_transfers.sql', import.meta.url), 'utf8');
+    await db.exec(memberMigration);
+    for (const [role, id] of [['participant','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'], ['commercial','cccccccc-cccc-4ccc-8ccc-cccccccccccc']]) {
+      await login(other, {space:role});
+      await db.query('select public.declare_bank_transfer($1,5,30)', [id]);
+      const own = (await db.query('select user_id,status from public.donor_donations where id=$1', [id])).rows[0];
+      assert.equal(own.user_id, other);
+      assert.equal(own.status, 'pending');
+      assert.equal((await db.query('select auth.jwt() as jwt')).rows[0].jwt.app_metadata.space, role);
+    }
+    await login(other, {space:'unapproved'});
+    await assert.rejects(() => db.query('select public.declare_bank_transfer($1,5,30)', ['dddddddd-dddd-4ddd-8ddd-dddddddddddd']));
+    await db.exec('RESET ROLE');
   } finally { await db.close(); }
 });

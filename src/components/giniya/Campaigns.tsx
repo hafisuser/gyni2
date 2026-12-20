@@ -1,7 +1,8 @@
 import { useContent } from '@/components/content/contentContext';
 import { ContentStatus } from '@/components/content/ContentProvider';
-import { campaignField, selectHomeCampaigns } from '@/lib/campaigns';
-import React, { useEffect, useRef, useState } from 'react';
+import { campaignField, campaignForCard, selectHomeCampaigns, type Campaign } from '@/lib/campaigns';
+import SupportModal from '@/components/campaigns/SupportModal';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -116,6 +117,9 @@ export default function Campaigns() {
       image: c.image,
     }));
   const navigate = useNavigate();
+  const [supportCampaign, setSupportCampaign] = useState<Campaign | null>(null);
+  const [supportError, setSupportError] = useState('');
+  const closeSupport = useCallback(() => setSupportCampaign(null), []);
   const [scrollActiveIndex, setScrollActiveIndex] = useState<number>(0);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [exploreTick, setExploreTick] = useState<number>(0);
@@ -263,9 +267,10 @@ export default function Campaigns() {
                 isActive={activeCardIndex === idx}
                 onMouseEnter={() => setHoveredIndex(idx)}
                 onMouseLeave={() => setHoveredIndex(null)}
-                onActionClick={(type, item) =>
-                  setModalState({ type, campaign: item })
-                }
+                onActionClick={(type, item) => {
+                  setSupportError('');
+                  setModalState({ type, campaign: item });
+                }}
                 cardRef={(el) => {
                   cardRefs.current[idx] = el;
                 }}
@@ -446,9 +451,17 @@ export default function Campaigns() {
                   </div>
                 )}
 
+                {supportError && <p role="alert" className="text-sm text-red-700">{supportError}</p>}
                 <button
                   type="button"
-                  onClick={() => setModalState(null)}
+                  onClick={() => {
+                    if (modalState.type !== 'donate') { setModalState(null); return; }
+                    const campaign = modalState.campaign && campaignForCard(campaigns, modalState.campaign.id);
+                    if (!campaign) { setSupportError('Cette campagne n’est plus disponible.'); return; }
+                    setSupportError('');
+                    setModalState(null);
+                    setSupportCampaign(campaign);
+                  }}
                   className="mt-2 w-full h-[48px] bg-[#115334] text-[#F9F4EC] rounded-[10px] text-[20px] tracking-[-0.03em] cursor-pointer transition-opacity hover:opacity-95"
                   style={{ fontFamily: "'Averia Serif Libre', serif" }}
                 >
@@ -460,6 +473,7 @@ export default function Campaigns() {
             </motion.div>
           )}
         </AnimatePresence>
+        {supportCampaign && <SupportModal campaign={supportCampaign} onClose={closeSupport} />}
       </section>
     </>
   );

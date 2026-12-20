@@ -22,7 +22,7 @@ export default function BankTransferDeclaration({ onDeclared }: { onDeclared: ()
       return;
     }
     if (CONTENT_MODE !== 'supabase') {
-      setError('La déclaration nécessite la base partagée et un compte donateur confirmé.');
+      setError('La déclaration nécessite la base partagée et un compte membre confirmé.');
       return;
     }
     requestId.current ??= crypto.randomUUID();

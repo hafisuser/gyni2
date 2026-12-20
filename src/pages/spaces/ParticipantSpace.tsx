@@ -6,6 +6,7 @@ import ProjectDetailsDialog from '@/components/projects/ProjectDetailsDialog';
 import ProfilePhotoEditor from '@/components/member/ProfilePhotoEditor';
 import MemberMessaging from '@/components/member/MemberMessaging';
 import MemberNotifications from '@/components/member/MemberNotifications';
+import MemberDonations from '@/components/member/MemberDonations';
 import { useMemberWorkspace } from '@/components/member/memberContext';
 import { useContent } from '@/components/content/contentContext';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -70,6 +71,7 @@ export default function ParticipantSpace() {
       }
       aside={<MemberNotifications />}
     >
+      <MemberDonations />
       {error && (
         <p
           role="alert"

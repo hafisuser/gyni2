@@ -49,6 +49,13 @@ export function selectHomeCampaigns<T extends { item: Campaign }>(campaigns: T[]
   });
 }
 
+/** Retrouve une campagne du catalogue à partir de l’identifiant stable de sa carte. */
+export function campaignForCard<T extends { item: Campaign }>(
+  campaigns: T[], cardId: string,
+): Campaign | undefined {
+  return campaigns.find(({ item }) => `campaign-${item.id}` === cardId)?.item;
+}
+
 /** Renvoie la valeur localisée d'un champ selon la langue. */
 export function campaignField(
   field: Localized,

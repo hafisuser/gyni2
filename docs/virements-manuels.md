@@ -11,3 +11,7 @@ Dans l’espace administrateur, la liste « Virements à confirmer » permet de 
 - Fournir séparément les vraies coordonnées bancaires aux donateurs. Le formulaire ne les affiche pas ; le configurateur de paiement local existant contient des données fictives et ne constitue pas une configuration partagée de production.
 - Le formulaire public de don existant reste une simulation : il ne traite pas les virements et ne doit pas être présenté comme un paiement opérationnel. Aucun e-mail, reçu fiscal ni rapprochement bancaire automatique n’est généré par ce parcours.
 - En cas d’erreur réseau lors d’une déclaration, réessayer sans modifier les données et vérifier l’historique avant de recommencer. La référence est conservée pendant les tentatives dans la page ; après fermeture ou rechargement, contrôler l’historique pour éviter un doublon.
+
+## Comptes participant et commercial
+
+La migration `20261219120000_member_bank_transfers.sql` autorise aussi les comptes participant et commercial authentifiés à déclarer un virement depuis leur espace et à consulter leur propre historique, sans modifier leur type de compte. Elle ne configure pas les coordonnées bancaires et ne crée ni n'approuve de compte. La réception reste à confirmer manuellement. Elle doit être appliquée après les migrations précédentes.

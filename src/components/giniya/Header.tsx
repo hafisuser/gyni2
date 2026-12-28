@@ -594,7 +594,7 @@ export default function Header() {
                 <button
                   type="button"
                   onMouseEnter={() => setDonateHoverTick((t) => t + 1)}
-                  onClick={() => setActiveActionModal('donate')}
+                  onClick={() => document.getElementById('donate')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
                   className="group flex flex-row justify-between items-center py-[4px] pr-[4px] pl-[16px] lg:pl-[clamp(14px,1vw,20px)] gap-[14px] lg:gap-[clamp(12px,0.875vw,18px)] w-fit h-[52px] lg:h-[clamp(44px,3.25vw,62px)] bg-[#F9F4EC] hover:bg-[#FDFBF2] rounded-[12px] transition-colors duration-300 cursor-pointer focus:outline-none"
                 >
                   <span

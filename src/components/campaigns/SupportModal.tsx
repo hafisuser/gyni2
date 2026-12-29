@@ -27,6 +27,7 @@ import {
   type DonationMethod,
 } from '@/lib/donations';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { useContent } from '@/components/content/contentContext';
 
 /* -------------------------------------------------------------------------- */
 /*  Flux « Soutenir le programme » :                                             */
@@ -41,7 +42,8 @@ type Step = 'donate' | 'method' | 'details' | 'register' | 'done';
 type Method = DonationMethod;
 
 interface SupportModalProps {
-  campaign: Campaign;
+  campaign?: Campaign;
+  initialValues?: { name: string; email: string; amount: number; frequency: 'oneTime' | 'monthly' };
   onClose: () => void;
 }
 
@@ -52,7 +54,10 @@ function stageOf(step: Step): number {
   return 2; // register | done
 }
 
-export default function SupportModal({ campaign, onClose }: SupportModalProps) {
+export default function SupportModal({ campaign, initialValues, onClose }: SupportModalProps) {
+  const { campaigns, loading: campaignsLoading, error: campaignsError } = useContent();
+  const [campaignId, setCampaignId] = useState<number | null>(campaign?.id ?? null);
+  const selectedCampaign = campaigns.find(({ item }) => item.id === campaignId)?.item;
   const { user, createDonorAccount } = useAuth();
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
@@ -95,10 +100,10 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
   const config: PaymentConfig = getPaymentConfig();
 
   const [step, setStep] = useState<Step>('donate');
-  const [name, setName] = useState(user?.name ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
-  const [amount, setAmount] = useState('20');
-  const [frequency, setFrequency] = useState<'oneTime' | 'monthly'>('oneTime');
+  const [name, setName] = useState(initialValues?.name ?? user?.name ?? '');
+  const [email, setEmail] = useState(initialValues?.email ?? user?.email ?? '');
+  const [amount, setAmount] = useState(String(initialValues?.amount ?? 20));
+  const [frequency, setFrequency] = useState<'oneTime' | 'monthly'>(initialValues?.frequency ?? 'oneTime');
   const [method, setMethod] = useState<Method>('virement');
   const [error, setError] = useState('');
   const [registering, setRegistering] = useState(false);
@@ -117,7 +122,7 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
   /* Message adapté quand la création aboutit à une demande en attente de validation. */
   const [pendingMessage, setPendingMessage] = useState('');
 
-  const campaignName = campaignField(campaign.name, lang);
+  const campaignName = selectedCampaign ? campaignField(selectedCampaign.name, lang) : t('support.generalTitle');
 
   const availableMethods: {
     key: Method;
@@ -159,6 +164,7 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
   const handleDonate = () => {
     setError('');
     const amt = Number(amount);
+    if (!selectedCampaign) return setError(t('support.selectCampaignError'));
     if (!name.trim()) return setError(t('support.err.nom'));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
       return setError(t('support.err.email'));
@@ -212,6 +218,7 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
   const handlePay = () => {
     if (paying) return;
     setError('');
+    if (!selectedCampaign) { setError(t('support.selectCampaignError')); return; }
     if (CONTENT_MODE !== 'local') {
       setError(
         'Les paiements réels ne sont pas encore raccordés. Contactez ASM ; aucun don n’a été enregistré.',
@@ -236,7 +243,7 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
       addDonation({
         userId: user?.id ?? '',
         email: user?.space === 'donateur' ? user.email : email,
-        campaignId: campaign.id,
+        campaignId: selectedCampaign.id,
         campaignName,
         amount: amt,
         frequency,
@@ -383,6 +390,15 @@ export default function SupportModal({ campaign, onClose }: SupportModalProps) {
                     {CONTENT_MODE === 'local' ? t('support.coordonneesFictives') : t('support.paymentUnavailable')}
                   </p>
 
+                  {(!campaign || !selectedCampaign) && (
+                    <Field label={t('support.chooseCampaign')}>
+                      <select value={campaignId ?? ''} onChange={(e) => setCampaignId(e.target.value ? Number(e.target.value) : null)} className="w-full rounded-[12px] border border-[#1B1A1B]/15 bg-white px-4 py-3 text-[15px] text-[#1B1A1B]">
+                        <option value="">{campaignsLoading ? t('support.campaignLoading') : t('support.chooseCampaign')}</option>
+                        {campaigns.map(({ item }) => <option key={item.id} value={item.id}>{campaignField(item.name, lang)}</option>)}
+                      </select>
+                      {campaignsError && <p role="alert" className="mt-2 text-sm text-red-700">{campaignsError}</p>}
+                    </Field>
+                  )}
                   <Field label={t('support.nom')}>
                     <input
                       value={name}

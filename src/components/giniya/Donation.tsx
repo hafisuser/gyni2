@@ -1,8 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { motion, AnimatePresence, useInView } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/auth/AuthContext';
-import { sendAccountConfirmationEmail } from '@/lib/mail';
+import SupportModal from '@/components/campaigns/SupportModal';
+import { donationAmount } from '@/lib/donationFlow';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 /**
@@ -126,8 +125,13 @@ function WaveLetterText({
 
 export default function Donation() {
   const { t } = useLanguage();
-  const navigate = useNavigate();
-  const { createDonorAccount } = useAuth();
+  const [supportValues, setSupportValues] = useState<{
+    name: string;
+    email: string;
+    amount: number;
+    frequency: 'oneTime' | 'monthly';
+  } | null>(null);
+  const closeSupport = useCallback(() => setSupportValues(null), []);
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: false, amount: 0.2 });
 
@@ -136,14 +140,10 @@ export default function Donation() {
   const [frequency, setFrequency] = useState<FrequencyType>('monthly');
   const [isCustomOpen, setIsCustomOpen] = useState<boolean>(false);
   const [customAmount, setCustomAmount] = useState<string>('');
-  const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
-  // Mode distant : demande de compte enregistrée, en attente de validation.
-  const [pendingRequest, setPendingRequest] = useState<string | null>(null);
   const [checkoutHoverTick, setCheckoutHoverTick] = useState<number>(0);
-  // Coordonnées du donateur (creation automatique du compte)
+  // Coordonnées transmises au formulaire de don.
   const [formName, setFormName] = useState<string>('');
   const [formEmail, setFormEmail] = useState<string>('');
-  const [paying, setPaying] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   // Plans with i18n-translated labels and descriptions
@@ -158,14 +158,11 @@ export default function Donation() {
   const handleSelectPlan = (planId: string) => {
     setSelectedPlanId(planId);
     setIsCustomOpen(false);
-    setIsSubmitted(false);
-    setPendingRequest(null);
   };
 
-  const handleCheckout = async (e: React.FormEvent) => {
+  const handleCheckout = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-
     if (!formName.trim() || !formEmail.trim()) {
       setFormError(t('donation.errorRequired'));
       return;
@@ -174,42 +171,19 @@ export default function Donation() {
       setFormError(t('donation.errorEmail'));
       return;
     }
-
-    setPaying(true);
-    // 1) Paiement simule
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-
-    // 2) Creation du compte (mode distant : demande en attente de validation)
-    const created = await createDonorAccount({
-      name: formName,
-      email: formEmail,
-    });
-    if (!created.ok) {
-      setPaying(false);
-      setFormError(created.error || t('donation.error'));
+    const amount = donationAmount(
+      isCustomOpen, customAmount, activePlan?.amount,
+    );
+    if (amount === null) {
+      setFormError(t('support.err.montant'));
       return;
     }
-
-    if (created.pending) {
-      setPaying(false);
-      setPendingRequest(created.message ?? t('donation.success'));
-      return;
-    }
-
-    // 3) Email de confirmation
-    await sendAccountConfirmationEmail({
-      email: formEmail.trim(),
+    setSupportValues({
       name: formName.trim(),
-      amount: activePlan?.amount || 0,
-      frequency: frequency === 'monthly' ? 'mensuel' : 'unique',
+      email: formEmail.trim(),
+      amount,
+      frequency: frequency === 'monthly' ? 'monthly' : 'oneTime',
     });
-
-    setPaying(false);
-    setIsSubmitted(true);
-    // Redirection vers l'espace donateur apres la confirmation
-    setTimeout(() => {
-      navigate('/donateur');
-    }, 1400);
   };
 
   return (
@@ -369,7 +343,6 @@ export default function Donation() {
                   type="button"
                   onClick={() => {
                     setIsCustomOpen((prev) => !prev);
-                    setIsSubmitted(false);
                   }}
                   className="text-[14px] sm:text-[15px] leading-[1.3] tracking-[-0.02em] text-[#F9F4EC]/90 hover:text-[#F9F4EC] underline underline-offset-4 cursor-pointer transition-colors"
                   style={{ fontFamily: "'Instrument Sans', sans-serif" }}
@@ -410,7 +383,6 @@ export default function Donation() {
                             value={customAmount}
                             onChange={(e) => {
                               setCustomAmount(e.target.value);
-                              setIsSubmitted(false);
                             }}
                             className="w-full bg-transparent text-[20px] text-[#115334] focus:outline-none"
                             style={{
@@ -440,7 +412,6 @@ export default function Donation() {
                   type="button"
                   onClick={() => {
                     setFrequency('monthly');
-                    setIsSubmitted(false);
                   }}
                   className={`flex flex-row items-center justify-center gap-3.5 h-full px-4 transition-all duration-200 cursor-pointer ${
                     frequency === 'monthly'
@@ -468,7 +439,6 @@ export default function Donation() {
                   type="button"
                   onClick={() => {
                     setFrequency('one-time');
-                    setIsSubmitted(false);
                   }}
                   className={`flex flex-row items-center justify-center gap-3.5 h-full px-4 transition-all duration-200 cursor-pointer ${
                     frequency === 'one-time'
@@ -537,30 +507,7 @@ export default function Donation() {
                 {formError && (
                   <p className="text-[13px] text-red-700">{formError}</p>
                 )}
-                <AnimatePresence mode="wait">
-                  {pendingRequest && (
-                    <motion.p
-                      key="pledge-pending"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      className="text-[14px] sm:text-[15px] text-[#F9F4EC] font-medium"
-                    >
-                      {pendingRequest}
-                    </motion.p>
-                  )}
-                  {isSubmitted && (
-                    <motion.p
-                      key="pledge-confirm"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      className="text-[14px] sm:text-[15px] text-[#F9F4EC] font-medium"
-                    >
-                      {t<string>('donation.success')}
-                    </motion.p>
-                  )}
-                </AnimatePresence>
+
               </div>
 
               <button
@@ -583,7 +530,7 @@ export default function Donation() {
                     transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
                       className="inline-block will-change-transform"
                     >
-                      {paying ? t('donation.paying') : t('donation.checkout')}
+                      {t('donation.checkout')}
                     </motion.span>
                   {checkoutHoverTick > 0 && (
                     <motion.span
@@ -594,7 +541,7 @@ export default function Donation() {
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 inline-block py-0.5 will-change-transform"
                     >
-                      {paying ? t('donation.paying') : t('donation.checkout')}
+                      {t('donation.checkout')}
                     </motion.span>
                   )}
                 </span>
@@ -653,6 +600,7 @@ export default function Donation() {
           </motion.form>
         </div>
       </section>
+      {supportValues && <SupportModal initialValues={supportValues} onClose={closeSupport} />}
     </>
   );
 }

@@ -63,3 +63,13 @@ test('API : aucune dépendance Resend, pas de faux succès, origine et quota con
   assert.equal((await invoke(failed)).statusCode,503);
   assert.equal((await invoke(createSupportInboxHandler({env:{}}))).statusCode,503);
 });
+
+test('diagnostic serveur borné : catégories seulement, sans secrets ni données de formulaire', async () => {
+  const logs = [];
+  const logger = { error: message => logs.push(message) };
+  await invoke(createSupportInboxHandler({ env: {}, logger }));
+  await invoke(createSupportInboxHandler({ env, logger }), valid, { 'x-vercel-forwarded-for': '' });
+  await invoke(createSupportInboxHandler({ env, logger, clientFactory: () => ({ rpc: async () => ({ error: { code: 'PGRST202', message: 'secret et données privées' } }) }) }));
+  await invoke(createSupportInboxHandler({ env, logger, clientFactory: () => { throw new Error('secret et données privées'); } }));
+  assert.deepEqual(logs, ['[support-inbox] configuration_invalide', '[support-inbox] ip_plateforme_absente_ou_invalide', '[support-inbox] base_PGRST202', '[support-inbox] connexion_ou_exception']);
+});

@@ -1,5 +1,6 @@
 import MemberMessaging from '@/components/member/MemberMessaging';
 import AdminBankTransfers from '@/components/member/AdminBankTransfers';
+import AdminSupportInbox from '@/components/member/AdminSupportInbox';
 import { useMemberWorkspace } from '@/components/member/memberContext';
 import { memberConversations } from '@/lib/memberWorkspace';
 import AdminContentManager from '@/components/content/AdminContentManager';
@@ -238,6 +239,7 @@ export default function AdminSpace() {
   };
 
   const navItems = [
+    { key: 'support-requests', icon: InboxIcon, label: 'Demandes d’aide', target: 'admin-support-inbox' },
     {
       key: 'messages',
       icon: Mail,
@@ -438,6 +440,7 @@ export default function AdminSpace() {
             id="admin-dashboard"
             className="flex-1 flex flex-col gap-6 min-w-0 scroll-mt-28"
           >
+            <AdminSupportInbox />
             <AdminBankTransfers />
             <label className="flex flex-col gap-2 lg:hidden text-sm font-medium">
               Navigation admin

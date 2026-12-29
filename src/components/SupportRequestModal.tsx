@@ -145,7 +145,7 @@ export default function SupportRequestModal({
     setSending(true);
     try {
       const attachment = file ? await encodeAttachment(file) : undefined;
-      const response = await fetch('/api/support-request', {
+      const response = await fetch('/api/support-inbox', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',

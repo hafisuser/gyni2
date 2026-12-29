@@ -42,6 +42,7 @@ export default defineConfig(({ mode, command }) => {
       // API séparée en développement ; le navigateur utilise toujours une URL relative.
       proxy: {
         '/api/support-request': { target: 'http://127.0.0.1:3001' },
+        '/api/support-inbox': { target: 'http://127.0.0.1:3001' },
       },
     },
   };

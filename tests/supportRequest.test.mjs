@@ -415,7 +415,7 @@ test('intégration UI : carte ciblée, bouton modal, envoi relatif et aucune bo�
   assert.ok(cta.includes("index === 0 ? 'button' : 'a'"));
   assert.ok(copy.includes('Déposer une demande'));
   assert.ok(copy.includes('accompagnement structurel.'));
-  assert.ok(modal.includes("fetch('/api/support-request'"));
+  assert.ok(modal.includes("fetch('/api/support-inbox'"));
   assert.ok(modal.includes('showModal()'));
   assert.ok(modal.includes('aria-labelledby'));
   assert.equal(

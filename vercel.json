@@ -79,6 +79,9 @@
   "functions": {
     "api/support-request.mjs": {
       "maxDuration": 30
+    },
+    "api/support-inbox.mjs": {
+      "maxDuration": 30
     }
   }
 }

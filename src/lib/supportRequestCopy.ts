@@ -13,14 +13,14 @@ export const SUPPORT_COPY = {
     messageHint:
       'Expliquez votre besoin de façon concrète (10 à 5 000 caractères).',
     privacy:
-      'Ces informations et l’éventuelle pièce jointe sont transmises par e-mail à l’administration ASM pour traiter votre demande. Elles ne sont pas enregistrées dans votre navigateur.',
-    destination: 'Destinataire :',
+      'Ces informations et l’éventuelle pièce jointe sont enregistrées dans une base privée et consultables par l’administration ASM pour traiter votre demande.',
+    destination: 'Pour nous contacter :',
     send: 'Envoyer',
     sending: 'Envoi en cours…',
     close: 'Fermer',
     remove: 'Retirer la pièce jointe',
     success:
-      'Votre demande a été transmise au service d’envoi à destination de l’administration ASM. La réception en boîte mail reste soumise à la livraison de l’e-mail.',
+      'Votre demande a été enregistrée dans l’espace administrateur ASM. Elle pourra y être examinée.',
     leave: 'Fermer et effacer les informations saisies dans cette demande ?',
     errors: {
       invalid_request: 'Vérifiez les informations du formulaire et réessayez.',
@@ -40,9 +40,9 @@ export const SUPPORT_COPY = {
       rate_limited:
         'Trop de tentatives. Patientez au moins 15 minutes ou contactez ASM directement.',
       send_failed:
-        'Le service e-mail n’a pas confirmé l’envoi. Vos informations sont conservées dans cette fenêtre ; vous pouvez réessayer.',
+        'L’enregistrement n’a pas été confirmé. Vos informations sont conservées dans cette fenêtre ; vous pouvez réessayer.',
       send_uncertain:
-        'La confirmation d’envoi n’a pas été reçue. Le message a peut-être été transmis. Réessayez sans modifier le formulaire pour limiter les doublons, ou contactez ASM.',
+        'La confirmation n’a pas été reçue. La demande a peut-être été enregistrée. Réessayez sans modifier le formulaire pour limiter les doublons, ou contactez ASM.',
       network:
         'Connexion interrompue ou réponse du serveur invalide. L’envoi n’est pas confirmé. Vos informations restent dans cette fenêtre ; réessayez sans modification pour limiter les doublons.',
     },
@@ -59,14 +59,14 @@ export const SUPPORT_COPY = {
       'One PDF, JPG or PNG file, up to 2 MB. Avoid sensitive or medical documents.',
     messageHint: 'Describe your needs clearly (10 to 5,000 characters).',
     privacy:
-      'These details and any attachment are emailed to the ASM administration to process your request. They are not stored in your browser.',
+      'These details and any attachment are stored in a private database accessible to the ASM administration to process your request.',
     destination: 'Recipient:',
     send: 'Send',
     sending: 'Sending…',
     close: 'Close',
     remove: 'Remove attachment',
     success:
-      'Your request has been accepted by the email service for the ASM administration. Inbox receipt still depends on email delivery.',
+      'Your request has been saved in the ASM administration workspace for review.',
     leave: 'Close and discard the information entered in this request?',
     errors: {
       invalid_request: 'Check the form details and try again.',
@@ -85,9 +85,9 @@ export const SUPPORT_COPY = {
       rate_limited:
         'Too many attempts. Wait at least 15 minutes or contact ASM directly.',
       send_failed:
-        'The email service did not confirm sending. Your details remain in this window; you can try again.',
+        'The request was not confirmed. Your details remain in this window; you can try again.',
       send_uncertain:
-        'Sending confirmation was not received. The message may have been sent. Retry without changing the form to limit duplicates, or contact ASM.',
+        'Confirmation was not received. The request may have been saved. Retry without changing the form to limit duplicates, or contact ASM.',
       network:
         'Connection lost or invalid server response. Sending is not confirmed. Your details remain in this window; retry without changes to limit duplicates.',
     },
@@ -104,14 +104,14 @@ export const SUPPORT_COPY = {
       'Eine PDF-, JPG- oder PNG-Datei, maximal 2 MB. Keine sensiblen oder medizinischen Unterlagen.',
     messageHint: 'Beschreiben Sie Ihren Bedarf konkret (10 bis 5.000 Zeichen).',
     privacy:
-      'Diese Angaben und der mögliche Anhang werden zur Bearbeitung per E-Mail an die ASM-Verwaltung gesendet. Sie werden nicht in Ihrem Browser gespeichert.',
+      'Diese Angaben und der mögliche Anhang werden zur Bearbeitung in einer privaten Datenbank für die ASM-Verwaltung gespeichert.',
     destination: 'Empfänger:',
     send: 'Senden',
     sending: 'Wird gesendet…',
     close: 'Schließen',
     remove: 'Anhang entfernen',
     success:
-      'Ihre Anfrage wurde vom E-Mail-Dienst für die ASM-Verwaltung angenommen. Der Eingang im Postfach hängt von der Zustellung ab.',
+      'Ihre Anfrage wurde im Verwaltungsbereich von ASM zur Bearbeitung gespeichert.',
     leave: 'Schließen und die eingegebenen Informationen verwerfen?',
     errors: {
       invalid_request: 'Prüfen Sie das Formular und versuchen Sie es erneut.',
@@ -130,9 +130,9 @@ export const SUPPORT_COPY = {
       rate_limited:
         'Zu viele Versuche. Warten Sie mindestens 15 Minuten oder kontaktieren Sie ASM direkt.',
       send_failed:
-        'Der E-Mail-Dienst hat den Versand nicht bestätigt. Ihre Angaben bleiben in diesem Fenster erhalten.',
+        'Die Speicherung wurde nicht bestätigt. Ihre Angaben bleiben in diesem Fenster erhalten.',
       send_uncertain:
-        'Keine Versandbestätigung erhalten. Die Nachricht wurde möglicherweise gesendet. Versuchen Sie es ohne Änderungen erneut oder kontaktieren Sie ASM.',
+        'Keine Bestätigung erhalten. Die Anfrage wurde möglicherweise gespeichert. Versuchen Sie es ohne Änderungen erneut oder kontaktieren Sie ASM.',
       network:
         'Verbindung unterbrochen oder ungültige Serverantwort. Versand nicht bestätigt. Ihre Angaben bleiben im Fenster; versuchen Sie es ohne Änderungen erneut.',
     },
@@ -150,14 +150,14 @@ export const SUPPORT_COPY = {
     messageHint:
       'Describa su necesidad de forma concreta (10 a 5.000 caracteres).',
     privacy:
-      'Estos datos y el posible archivo adjunto se envían por correo a la administración ASM para tratar su solicitud. No se guardan en su navegador.',
+      'Estos datos y el posible archivo adjunto se guardan en una base de datos privada accesible a la administración ASM para tratar la solicitud.',
     destination: 'Destinatario:',
     send: 'Enviar',
     sending: 'Enviando…',
     close: 'Cerrar',
     remove: 'Quitar archivo adjunto',
     success:
-      'El servicio de correo ha aceptado su solicitud para la administración ASM. La recepción en la bandeja depende de la entrega del correo.',
+      'Su solicitud se ha guardado en el espacio de administración de ASM para su revisión.',
     leave: '¿Cerrar y descartar los datos introducidos en esta solicitud?',
     errors: {
       invalid_request: 'Revise los datos del formulario e inténtelo de nuevo.',
@@ -177,9 +177,9 @@ export const SUPPORT_COPY = {
       rate_limited:
         'Demasiados intentos. Espere al menos 15 minutos o contacte con ASM.',
       send_failed:
-        'El servicio de correo no ha confirmado el envío. Sus datos permanecen en esta ventana.',
+        'No se ha confirmado el registro. Sus datos permanecen en esta ventana.',
       send_uncertain:
-        'No se recibió la confirmación. Puede que el mensaje se haya enviado. Reintente sin modificar el formulario o contacte con ASM.',
+        'No se recibió la confirmación. Puede que la solicitud se haya guardado. Reintente sin modificar el formulario o contacte con ASM.',
       network:
         'Conexión interrumpida o respuesta del servidor no válida. Envío no confirmado. Sus datos permanecen en la ventana; reintente sin cambios.',
     },

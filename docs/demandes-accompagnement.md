@@ -1,3 +1,5 @@
+> **Mise à jour :** le formulaire public enregistre désormais les demandes dans la boîte privée de l’administrateur, sans Resend ni Upstash. La documentation active et les nouvelles variables serveur sont dans [boite-demandes-admin.md](boite-demandes-admin.md). Les sections ci-dessous décrivent l’ancienne API e-mail, conservée séparément.
+
 # Demandes d’aide et d’accompagnement — ASM
 
 ## Ce qui change

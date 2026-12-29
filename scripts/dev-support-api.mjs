@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { parseEnv } from './check-supabase-config.mjs';
 import { createSupportHandler } from '../server/support-request.mjs';
+import { createSupportInboxHandler } from '../server/support-inbox.mjs';
 
 let local = {};
 try {
@@ -10,9 +11,14 @@ try {
   if (error.code !== 'ENOENT')
     throw new Error('Fichier .env.server.local invalide.');
 }
-const handler = createSupportHandler({ env: { ...local, ...process.env } });
+const env = { ...local, ...process.env };
+const handlers = {
+  '/api/support-request': createSupportHandler({ env }),
+  '/api/support-inbox': createSupportInboxHandler({ env }),
+};
 const server = createServer((req, res) => {
-  if (req.url?.split('?')[0] !== '/api/support-request') {
+  const handler = handlers[req.url?.split('?')[0]];
+  if (!handler) {
     res.writeHead(404, {
       'Content-Type': 'text/plain',
       'X-Robots-Tag': 'noindex',

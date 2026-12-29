@@ -32,7 +32,9 @@ async function bodyOf(req) {
   return JSON.parse(text);
 }
 /** Dépendances injectables : aucun transport réseau dans les tests. */
-export function createSupportInboxHandler({ env = process.env, clientFactory = createClient } = {}) {
+export function createSupportInboxHandler({ env = process.env, clientFactory = createClient, logger = console } = {}) {
+  // Les journaux ne contiennent jamais les données du formulaire, les clés ou les erreurs brutes.
+  const report = (category) => logger.error(`[support-inbox] ${category}`);
   return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow, nosnippet');
@@ -40,10 +42,10 @@ export function createSupportInboxHandler({ env = process.env, clientFactory = c
     if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return reply(res, 405, 'method_not_allowed'); }
     if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) return reply(res, 415, 'invalid_request');
     const config = configFrom(env);
-    if (!config) return reply(res, 503, 'unavailable');
+    if (!config) { report('configuration_invalide'); return reply(res, 503, 'unavailable'); }
     if (!config.origins.includes(req.headers.origin) || req.headers['sec-fetch-site'] === 'cross-site') return reply(res, 403, 'forbidden');
     const ip = env.VERCEL ? req.headers['x-vercel-forwarded-for'] : req.socket?.remoteAddress;
-    if (typeof ip !== 'string' || !isIP(ip)) return reply(res, 503, 'unavailable');
+    if (typeof ip !== 'string' || !isIP(ip)) { report('ip_plateforme_absente_ou_invalide'); return reply(res, 503, 'unavailable'); }
     let body;
     try { body = await bodyOf(req); } catch (error) { return reply(res, error.message === 'too_large' ? 413 : 400, error.message === 'too_large' ? 'too_large' : 'invalid_request'); }
     const checked = validateSupportFields(body);
@@ -62,9 +64,11 @@ export function createSupportInboxHandler({ env = process.env, clientFactory = c
       if (error) {
         if (error.message?.includes('rate_limited')) { res.setHeader('Retry-After', '900'); return reply(res, 429, 'rate_limited'); }
         if (error.message?.includes('id_conflict')) return reply(res, 409, 'invalid_request');
+        const knownCodes = ['PGRST202', 'PGRST301', 'PGRST302', '42501', '42883', '42P01'];
+        report(knownCodes.includes(error.code) ? `base_${error.code}` : 'base_erreur');
         return reply(res, 503, 'unavailable');
       }
       return reply(res, 200);
-    } catch { return reply(res, 503, 'unavailable'); }
+    } catch { report('connexion_ou_exception'); return reply(res, 503, 'unavailable'); }
   };
 }

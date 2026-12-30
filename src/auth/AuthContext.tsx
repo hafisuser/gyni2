@@ -141,6 +141,7 @@ interface AuthContextValue {
    * est chargée en arrière-plan et mise à jour via l'abonnement temps réel.
    */
   listRegistrations: () => Registration[];
+  refreshRegistrations: () => Promise<boolean>;
   /** Valide une inscription : crée le compte et le passe à approuvé. */
   approveRegistration: (id: string) => Promise<{ ok: boolean; error?: string }>;
   /** Refuse une inscription et la passe à refusée. */
@@ -359,7 +360,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ok: true,
             pending: true,
             message:
-              'Votre demande de compte donateur a été enregistrée. Elle sera activée après validation par l’administration ASM ; vous recevrez un e-mail dès qu’elle sera traitée.',
+              'Votre demande de compte donateur a été enregistrée. Elle sera examinée par l’administration ASM.',
           };
         } catch {
           return {
@@ -480,7 +481,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ok: true,
             pending: true,
             message:
-              'Votre demande a été envoyée à l’administration ASM. Vous recevrez un e-mail dès qu’elle aura été validée.',
+              'Votre demande a été enregistrée. Elle sera examinée par l’administration ASM.',
           };
         } catch {
           return {
@@ -703,12 +704,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [remoteRegistrations],
   );
 
-  // Mode distant : charge les demandes de compte et les maintient à jour.
-  useEffect(() => {
-    if (CONTENT_MODE !== 'supabase' || user?.space !== 'admin') return;
-    let cancelled = false;
-    const client = getBackendClient();
-    const mapRemote = (rows: {
+  const refreshRegistrations = useCallback(async (): Promise<boolean> => {
+    if (CONTENT_MODE !== 'supabase') return true;
+    try {
+      const { data, error } = await getBackendClient().from('account_requests')
+        .select('id, full_name, email, requested_space, status, created_at')
+        .order('created_at', { ascending: false });
+      if (error || !Array.isArray(data)) return false;
+      const mapRemote = (rows: {
       id: string;
       full_name: string;
       email: string;
@@ -725,34 +728,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         status: row.status,
         createdAt: row.created_at,
       }));
-    const refresh = async () => {
-      try {
-        const { data, error } = await client
-          .from('account_requests')
-          .select(
-            'id, full_name, email, requested_space, status, created_at',
-          )
-          .order('created_at', { ascending: false });
-        if (!cancelled && !error && Array.isArray(data))
-          setRemoteRegistrations(mapRemote(data));
-      } catch {
-        // Le panneau admin réessaiera au prochain rendu ou via l'abonnement.
-      }
-    };
-    void refresh();
+      setRemoteRegistrations(mapRemote(data));
+      return true;
+    } catch { return false; }
+  }, []);
+
+  // Mode distant : charge les demandes de compte et les maintient à jour.
+  useEffect(() => {
+    if (CONTENT_MODE !== 'supabase' || user?.space !== 'admin') return;
+    const client = getBackendClient();
+    void refreshRegistrations();
     const channel = client
       .channel('account-requests-admin')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'account_requests' },
-        () => void refresh(),
+        () => void refreshRegistrations(),
       )
       .subscribe();
     return () => {
-      cancelled = true;
       void client.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, refreshRegistrations]);
 
   const value = useMemo(
     () => ({
@@ -765,6 +762,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createApplicantAccount,
       register,
       listRegistrations,
+      refreshRegistrations,
       approveRegistration,
       rejectRegistration,
     }),
@@ -777,6 +775,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createApplicantAccount,
       register,
       listRegistrations,
+      refreshRegistrations,
       approveRegistration,
       rejectRegistration,
     ],

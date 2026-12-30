@@ -38,10 +38,6 @@ import {
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth, type Registration } from '@/auth/AuthContext';
 import {
-  notifyRegistrationApproved,
-  notifyRegistrationRejected,
-} from '@/lib/mail';
-import {
   getPaymentConfig,
   savePaymentConfig,
   resetPaymentConfig,
@@ -70,6 +66,7 @@ export default function AdminSpace() {
     user,
     logout,
     listRegistrations,
+    refreshRegistrations,
     approveRegistration,
     rejectRegistration,
   } = useAuth();
@@ -198,38 +195,25 @@ export default function AdminSpace() {
     .filter((r) => r.status === 'pending')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  const handleApprove = async (id: string) => {
+  const handleDecision = async (id: string, decision: 'approved' | 'rejected') => {
     setBusyId(id);
     setFeedback('');
-    const reg = registrations.find((r) => r.id === id);
-    const res = await approveRegistration(id);
-    if (res.ok && reg) {
-      await notifyRegistrationApproved({
-        name: reg.name,
-        email: reg.email,
-        space: t(`space.${reg.space}.label`),
-      });
-      setFeedback(t('admin.registrationApprovedMsg'));
-    } else {
-      setFeedback(res.error ?? 'Erreur lors de la validation.');
+    try {
+      const result = await (decision === 'approved' ? approveRegistration(id) : rejectRegistration(id));
+      if (!result.ok) {
+        setFeedback(result.error ?? 'La décision n’a pas été confirmée.');
+      } else {
+        const refreshed = await refreshRegistrations();
+        setFeedback(refreshed
+          ? 'Décision enregistrée. Aucun e-mail automatique n’a été envoyé : contactez la personne directement.'
+          : 'Décision enregistrée, mais la liste n’a pas pu être actualisée. Rechargez la page.');
+        setRegistrations(listRegistrations());
+      }
+    } catch {
+      setFeedback('La décision n’a pas été confirmée. Actualisez la liste avant de réessayer.');
+    } finally {
+      setBusyId(null);
     }
-    setRegistrations(listRegistrations());
-    setBusyId(null);
-  };
-
-  const handleReject = async (id: string) => {
-    setBusyId(id);
-    setFeedback('');
-    const reg = registrations.find((r) => r.id === id);
-    const res = await rejectRegistration(id);
-    if (res.ok && reg) {
-      await notifyRegistrationRejected({ name: reg.name, email: reg.email });
-      setFeedback(t('admin.registrationRejectedMsg'));
-    } else {
-      setFeedback(res.error ?? 'Erreur lors du refus.');
-    }
-    setRegistrations(listRegistrations());
-    setBusyId(null);
   };
 
   const toggleFavorite = (name: string) => {
@@ -790,7 +774,7 @@ export default function AdminSpace() {
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
-                                  onClick={() => handleApprove(r.id)}
+                                  onClick={() => handleDecision(r.id, 'approved')}
                                   disabled={busyId === r.id}
                                   className="inline-flex items-center gap-1.5 rounded-[12px] px-3 py-1.5 text-[12px] font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                   style={{ backgroundColor: VIOLET }}
@@ -800,7 +784,7 @@ export default function AdminSpace() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleReject(r.id)}
+                                  onClick={() => handleDecision(r.id, 'rejected')}
                                   disabled={busyId === r.id}
                                   className="inline-flex items-center gap-1.5 rounded-[12px] px-3 py-1.5 text-[12px] font-semibold text-[#6B7280] bg-[#F3F4F6] hover:bg-[#E5E7EB] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >

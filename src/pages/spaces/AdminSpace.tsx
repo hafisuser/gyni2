@@ -1,3 +1,4 @@
+import { CONTENT_MODE, getBackendClient } from '@/lib/backend';
 import MemberMessaging from '@/components/member/MemberMessaging';
 import AdminBankTransfers from '@/components/member/AdminBankTransfers';
 import AdminSupportInbox from '@/components/member/AdminSupportInbox';
@@ -38,10 +39,6 @@ import {
 import { useLanguage } from '@/i18n/LanguageContext';
 import { useAuth, type Registration } from '@/auth/AuthContext';
 import {
-  notifyRegistrationApproved,
-  notifyRegistrationRejected,
-} from '@/lib/mail';
-import {
   getPaymentConfig,
   savePaymentConfig,
   resetPaymentConfig,
@@ -70,6 +67,7 @@ export default function AdminSpace() {
     user,
     logout,
     listRegistrations,
+    refreshRegistrations,
     approveRegistration,
     rejectRegistration,
   } = useAuth();
@@ -198,38 +196,38 @@ export default function AdminSpace() {
     .filter((r) => r.status === 'pending')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  const handleApprove = async (id: string) => {
+  const handleDecision = async (id: string, decision: 'approved' | 'rejected') => {
     setBusyId(id);
     setFeedback('');
-    const reg = registrations.find((r) => r.id === id);
-    const res = await approveRegistration(id);
-    if (res.ok && reg) {
-      await notifyRegistrationApproved({
-        name: reg.name,
-        email: reg.email,
-        space: t(`space.${reg.space}.label`),
-      });
-      setFeedback(t('admin.registrationApprovedMsg'));
-    } else {
-      setFeedback(res.error ?? 'Erreur lors de la validation.');
+    try {
+      const result = await (decision === 'approved' ? approveRegistration(id) : rejectRegistration(id));
+      if (!result.ok) {
+        setFeedback(result.error ?? 'La décision n’a pas été confirmée.');
+      } else {
+        let notice = 'Décision enregistrée. Aucun e-mail automatique n’a été envoyé.';
+        if (decision === 'approved' && CONTENT_MODE === 'supabase') {
+          try {
+            const { data: { session } } = await getBackendClient().auth.getSession();
+            if (!session?.access_token) throw new Error('session');
+            const mail = await fetch('/api/account-approved-mail', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+              body: JSON.stringify({ id }),
+            });
+            notice = mail.ok
+              ? 'Décision enregistrée et notification acceptée par le service d’e-mail. La livraison en boîte reste à confirmer.'
+              : 'Décision enregistrée, mais notification non confirmée. Contactez la personne directement.';
+          } catch { notice = 'Décision enregistrée, mais notification non confirmée. Contactez la personne directement.'; }
+        }
+        const refreshed = await refreshRegistrations();
+        setFeedback(refreshed ? notice : `${notice} Actualisation impossible : rechargez la page.`);
+        setRegistrations(listRegistrations());
+      }
+    } catch {
+      setFeedback('La décision n’a pas été confirmée. Actualisez la liste avant de réessayer.');
+    } finally {
+      setBusyId(null);
     }
-    setRegistrations(listRegistrations());
-    setBusyId(null);
-  };
-
-  const handleReject = async (id: string) => {
-    setBusyId(id);
-    setFeedback('');
-    const reg = registrations.find((r) => r.id === id);
-    const res = await rejectRegistration(id);
-    if (res.ok && reg) {
-      await notifyRegistrationRejected({ name: reg.name, email: reg.email });
-      setFeedback(t('admin.registrationRejectedMsg'));
-    } else {
-      setFeedback(res.error ?? 'Erreur lors du refus.');
-    }
-    setRegistrations(listRegistrations());
-    setBusyId(null);
   };
 
   const toggleFavorite = (name: string) => {
@@ -790,7 +788,7 @@ export default function AdminSpace() {
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
-                                  onClick={() => handleApprove(r.id)}
+                                  onClick={() => handleDecision(r.id, 'approved')}
                                   disabled={busyId === r.id}
                                   className="inline-flex items-center gap-1.5 rounded-[12px] px-3 py-1.5 text-[12px] font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                   style={{ backgroundColor: VIOLET }}
@@ -800,7 +798,7 @@ export default function AdminSpace() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => handleReject(r.id)}
+                                  onClick={() => handleDecision(r.id, 'rejected')}
                                   disabled={busyId === r.id}
                                   className="inline-flex items-center gap-1.5 rounded-[12px] px-3 py-1.5 text-[12px] font-semibold text-[#6B7280] bg-[#F3F4F6] hover:bg-[#E5E7EB] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >

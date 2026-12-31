@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { useAuth, type Space } from '@/auth/AuthContext';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { notifyAdminOfRegistration } from '@/lib/mail';
 
 export default function Login() {
   const { t } = useLanguage();
@@ -37,6 +36,7 @@ export default function Login() {
   const [regError, setRegError] = useState('');
   const [regSubmitting, setRegSubmitting] = useState(false);
   const [regSuccess, setRegSuccess] = useState(false);
+  const [regSuccessMessage, setRegSuccessMessage] = useState('');
 
   // Si déjà authentifié, redirection directe vers l'espace
   if (isAuthenticated && user) {
@@ -90,12 +90,7 @@ export default function Login() {
       space: regSpace,
     });    setRegSubmitting(false);
     if (result.ok) {
-      // Notifie l'administration de la nouvelle inscription à valider
-      await notifyAdminOfRegistration({
-        name: regName,
-        email: regEmail,
-        space: t(`space.${regSpace}.label`),
-      });
+      setRegSuccessMessage(result.message ?? t('auth.registerSuccessText'));
       setRegSuccess(true);
     } else {
       setRegError(result.error ?? 'Erreur lors de l’inscription.');
@@ -420,7 +415,7 @@ export default function Login() {
                   {t('auth.registerSuccess')}
                 </h3>
                 <p className="text-[14px] text-[#115334]/70">
-                  {t('auth.registerSuccessText')}
+                  {regSuccessMessage}
                 </p>
               </div>
               <button

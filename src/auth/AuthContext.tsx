@@ -16,27 +16,27 @@ import {
   readApplicantAccounts,
 } from '@/lib/applicantAccounts';
 
-/**
- * Version de consentement et libellés d'erreur des parcours distants.
- * Les messages serveur (RPC) arrivent en texte brut ; on les reconnait par
- * sous-chaîne pour afficher un message clair à l'utilisateur.
- */
-const CONSENT_VERSION = 'asm-compte-v1';
-const remoteError = (message: string, fallback: string) => {
-  if (message.includes('existe déjà'))
-    return 'Une demande existe déjà pour cette adresse.';
-  if (message.includes('idempotence'))
-    return 'Cette demande a déjà été envoyée. Merci de patienter.';
-  if (message.includes('invalide'))
-    return 'Informations invalides. Vérifiez le nom et l’adresse e-mail.';
-  if (message.includes('ne peut pas être utilisée'))
-    return 'Cette adresse n’est pas autorisée ici.';
-  if (message.includes('Mot de passe invalide'))
-    return 'Le mot de passe doit contenir entre 6 et 72 caractères.';
-  if (message.includes('Administrateur authentifié'))
-    return 'Action réservée à l’administration. Connectez-vous avec un compte administrateur.';
-  return fallback;
-};
+const verifiedSignupReady = import.meta.env.VITE_VERIFIED_SIGNUP_READY === 'true';
+
+async function requestVerifiedSignup(input: { name: string; email: string; password: string; source: 'direct' | 'donation' | 'project'; space: string }) {
+  if (!verifiedSignupReady) return { ok: false, error: 'Les inscriptions sont temporairement indisponibles pendant la mise à jour.' };
+  if (!input.password || input.password.length < 6) return { ok: false, error: 'Un mot de passe de six caractères minimum est requis.' };
+  try {
+    const client = getBackendClient();
+    const { data, error } = await client.auth.signUp({
+      email: input.email.trim(), password: input.password,
+      options: { emailRedirectTo: `${window.location.origin}/connexion`, data: { name: input.name.trim(), asm_signup_source: input.source, asm_signup_space: input.space } },
+    });
+    if (error) return { ok: false, error: 'Inscription impossible. Vérifiez vos informations ou connectez-vous à votre compte existant.' };
+    if (data.session) {
+      await client.auth.signOut({ scope: 'local' });
+      return { ok: false, error: 'Configuration de confirmation e-mail incorrecte. Contactez l’administration.' };
+    }
+    return { ok: true, pending: true, message: input.source === 'direct'
+      ? 'Si cette adresse peut être inscrite, un lien de confirmation vous sera envoyé. Après confirmation, votre demande sera examinée par l’administration.'
+      : 'Si cette adresse peut être inscrite, un lien de confirmation vous sera envoyé. Confirmez votre adresse avant de vous connecter.' };
+  } catch { return { ok: false, error: 'Service indisponible. Réessayez plus tard.' }; }
+}
 
 export type Space = 'admin' | 'participant' | 'donateur' | 'commercial';
 
@@ -141,6 +141,7 @@ interface AuthContextValue {
    * est chargée en arrière-plan et mise à jour via l'abonnement temps réel.
    */
   listRegistrations: () => Registration[];
+  refreshRegistrations: () => Promise<boolean>;
   /** Valide une inscription : crée le compte et le passe à approuvé. */
   approveRegistration: (id: string) => Promise<{ ok: boolean; error?: string }>;
   /** Refuse une inscription et la passe à refusée. */
@@ -229,7 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error || !data.user)
           return {
             ok: false,
-            error: 'Connexion refusée. Vérifiez vos identifiants Supabase.',
+            error: 'Connexion refusée. Vérifiez vos identifiants et confirmez votre adresse e-mail. Une inscription directe nécessite aussi la validation de l’administration.',
           };
         setUser(backendUser(data.user));
         return { ok: true };
@@ -336,37 +337,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const createDonorAccount = useCallback(
     async (input: { name: string; email: string; password?: string }) => {
       if (CONTENT_MODE === 'supabase') {
-        try {
-          const { error } = await getBackendClient()
-            .rpc('submit_account_request', {
-              p_full_name: input.name.trim(),
-              p_email: input.email.trim(),
-              p_requested_space: 'donateur',
-              p_applicant_profile: null,
-              p_consent_version: CONSENT_VERSION,
-              p_idempotency_key: crypto.randomUUID(),
-              p_password: input.password ?? null,
-            });
-          if (error)
-            return {
-              ok: false,
-              error: remoteError(
-                error.message,
-                'Envoi de la demande impossible. Réessayez dans un instant.',
-              ),
-            };
-          return {
-            ok: true,
-            pending: true,
-            message:
-              'Votre demande de compte donateur a été enregistrée. Elle sera activée après validation par l’administration ASM ; vous recevrez un e-mail dès qu’elle sera traitée.',
-          };
-        } catch {
-          return {
-            ok: false,
-            error: 'Service indisponible. Réessayez dans un instant.',
-          };
-        }
+        return requestVerifiedSignup({ name: input.name, email: input.email, password: input.password ?? '', source: 'donation', space: 'donateur' });
       }
       await new Promise((resolve) => setTimeout(resolve, 300));
       const email = input.email.trim().toLowerCase();
@@ -450,44 +421,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       space: Space;
     }) => {
       if (CONTENT_MODE === 'supabase') {
-        if (input.space === 'admin') {
-          return {
-            ok: false,
-            error:
-              'Le compte administrateur est unique et ne peut pas être créé via l’inscription.',
-          };
-        }
-        try {
-          const { error } = await getBackendClient()
-            .rpc('submit_account_request', {
-              p_full_name: input.name.trim(),
-              p_email: input.email.trim(),
-              p_requested_space: input.space,
-              p_applicant_profile: null,
-              p_consent_version: CONSENT_VERSION,
-              p_idempotency_key: crypto.randomUUID(),
-              p_password: input.password,
-            });
-          if (error)
-            return {
-              ok: false,
-              error: remoteError(
-                error.message,
-                'Envoi de la demande impossible. Réessayez dans un instant.',
-              ),
-            };
-          return {
-            ok: true,
-            pending: true,
-            message:
-              'Votre demande a été envoyée à l’administration ASM. Vous recevrez un e-mail dès qu’elle aura été validée.',
-          };
-        } catch {
-          return {
-            ok: false,
-            error: 'Service indisponible. Réessayez dans un instant.',
-          };
-        }
+        if (input.space === 'admin') return { ok: false, error: 'L’inscription administrateur est réservée.' };
+        return requestVerifiedSignup({ ...input, source: 'direct' });
       }
       await new Promise((resolve) => setTimeout(resolve, 300));
       const name = input.name.trim();
@@ -543,37 +478,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile: 'participant' | 'soumissionnaire';
     }) => {
       if (CONTENT_MODE === 'supabase') {
-        try {
-          const { error } = await getBackendClient()
-            .rpc('submit_account_request', {
-              p_full_name: input.name.trim(),
-              p_email: input.email.trim(),
-              p_requested_space: 'participant',
-              p_applicant_profile: input.profile,
-              p_consent_version: CONSENT_VERSION,
-              p_idempotency_key: crypto.randomUUID(),
-              p_password: input.password,
-            });
-          if (error)
-            return {
-              ok: false,
-              error: remoteError(
-                error.message,
-                'Envoi de la demande impossible. Réessayez dans un instant.',
-              ),
-            };
-          return {
-            ok: true,
-            pending: true,
-            message:
-              'Votre demande de compte participant a été enregistrée. Vous pourrez vous connecter après validation par l’administration ASM.',
-          };
-        } catch {
-          return {
-            ok: false,
-            error: 'Service indisponible. Réessayez dans un instant.',
-          };
-        }
+        return requestVerifiedSignup({ name: input.name, email: input.email, password: input.password, source: 'project', space: 'participant' });
       }
       try {
         const email = input.email.trim().toLowerCase();
@@ -612,6 +517,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Valide une inscription : crée le compte (pour la connexion) et approuve
   const approveRegistration = useCallback(async (id: string) => {
     if (CONTENT_MODE === 'supabase') {
+      if (!verifiedSignupReady) return { ok: false, error: 'La validation est momentanément suspendue pendant la mise à jour.' };
       try {
         const { error } = await getBackendClient()
           .rpc('decide_account_request', {
@@ -703,12 +609,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [remoteRegistrations],
   );
 
-  // Mode distant : charge les demandes de compte et les maintient à jour.
-  useEffect(() => {
-    if (CONTENT_MODE !== 'supabase' || user?.space !== 'admin') return;
-    let cancelled = false;
-    const client = getBackendClient();
-    const mapRemote = (rows: {
+  const refreshRegistrations = useCallback(async (): Promise<boolean> => {
+    if (CONTENT_MODE !== 'supabase') return true;
+    try {
+      const { data, error } = await getBackendClient().from('account_requests')
+        .select('id, full_name, email, requested_space, status, created_at')
+        .order('created_at', { ascending: false });
+      if (error || !Array.isArray(data)) return false;
+      const mapRemote = (rows: {
       id: string;
       full_name: string;
       email: string;
@@ -725,34 +633,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         status: row.status,
         createdAt: row.created_at,
       }));
-    const refresh = async () => {
-      try {
-        const { data, error } = await client
-          .from('account_requests')
-          .select(
-            'id, full_name, email, requested_space, status, created_at',
-          )
-          .order('created_at', { ascending: false });
-        if (!cancelled && !error && Array.isArray(data))
-          setRemoteRegistrations(mapRemote(data));
-      } catch {
-        // Le panneau admin réessaiera au prochain rendu ou via l'abonnement.
-      }
-    };
-    void refresh();
+      setRemoteRegistrations(mapRemote(data));
+      return true;
+    } catch { return false; }
+  }, []);
+
+  // Mode distant : charge les demandes de compte et les maintient à jour.
+  useEffect(() => {
+    if (CONTENT_MODE !== 'supabase' || user?.space !== 'admin') return;
+    const client = getBackendClient();
+    void refreshRegistrations();
     const channel = client
       .channel('account-requests-admin')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'account_requests' },
-        () => void refresh(),
+        () => void refreshRegistrations(),
       )
       .subscribe();
     return () => {
-      cancelled = true;
       void client.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, refreshRegistrations]);
 
   const value = useMemo(
     () => ({
@@ -765,6 +667,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createApplicantAccount,
       register,
       listRegistrations,
+      refreshRegistrations,
       approveRegistration,
       rejectRegistration,
     }),
@@ -777,6 +680,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       createApplicantAccount,
       register,
       listRegistrations,
+      refreshRegistrations,
       approveRegistration,
       rejectRegistration,
     ],

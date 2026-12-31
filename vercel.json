@@ -82,6 +82,9 @@
     },
     "api/support-inbox.mjs": {
       "maxDuration": 30
+    },
+    "api/account-approved-mail.mjs": {
+      "maxDuration": 30
     }
   }
 }

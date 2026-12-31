@@ -6,6 +6,7 @@ import { LanguageProvider } from '@/i18n/LanguageContext';
 import { ContentProvider } from '@/components/content/ContentProvider';
 import { AuthProvider } from '@/auth/AuthContext';
 import RequireAuth from '@/auth/RequireAuth';
+import ResumeDonation from '@/components/campaigns/ResumeDonation';
 
 // Site public
 import Header from '@/components/giniya/Header';
@@ -62,6 +63,7 @@ function App() {
           <ContentProvider>
             <BrowserRouter>
               <Seo />
+              <ResumeDonation />
               <Routes>
                 <Route path="/" element={<PublicSite />} />
                 <Route path="/campagnes" element={<CampaignsPage />} />

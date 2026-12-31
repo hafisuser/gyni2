@@ -2,6 +2,7 @@ import AdminPaymentMethods from '@/components/member/AdminPaymentMethods';
 import { CONTENT_MODE, getBackendClient } from '@/lib/backend';
 import MemberMessaging from '@/components/member/MemberMessaging';
 import AdminBankTransfers from '@/components/member/AdminBankTransfers';
+import AdminTransferProofs from '@/components/member/AdminTransferProofs';
 import AdminSupportInbox from '@/components/member/AdminSupportInbox';
 import { useMemberWorkspace } from '@/components/member/memberContext';
 import { memberConversations } from '@/lib/memberWorkspace';
@@ -355,6 +356,7 @@ export default function AdminSpace() {
           >
             <AdminSupportInbox />
             <AdminBankTransfers />
+            <AdminTransferProofs />
             <label className="flex flex-col gap-2 lg:hidden text-sm font-medium">
               Navigation admin
               <select

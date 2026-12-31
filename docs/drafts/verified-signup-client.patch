@@ -1,0 +1,221 @@
+diff --git a/src/auth/AuthContext.tsx b/src/auth/AuthContext.tsx
+index 55d6cc1..61959b7 100644
+--- a/src/auth/AuthContext.tsx
++++ b/src/auth/AuthContext.tsx
+@@ -16,27 +16,24 @@ import {
+   readApplicantAccounts,
+ } from '@/lib/applicantAccounts';
+ 
+-/**
+- * Version de consentement et libellés d'erreur des parcours distants.
+- * Les messages serveur (RPC) arrivent en texte brut ; on les reconnait par
+- * sous-chaîne pour afficher un message clair à l'utilisateur.
+- */
+-const CONSENT_VERSION = 'asm-compte-v1';
+-const remoteError = (message: string, fallback: string) => {
+-  if (message.includes('existe déjà'))
+-    return 'Une demande existe déjà pour cette adresse.';
+-  if (message.includes('idempotence'))
+-    return 'Cette demande a déjà été envoyée. Merci de patienter.';
+-  if (message.includes('invalide'))
+-    return 'Informations invalides. Vérifiez le nom et l’adresse e-mail.';
+-  if (message.includes('ne peut pas être utilisée'))
+-    return 'Cette adresse n’est pas autorisée ici.';
+-  if (message.includes('Mot de passe invalide'))
+-    return 'Le mot de passe doit contenir entre 6 et 72 caractères.';
+-  if (message.includes('Administrateur authentifié'))
+-    return 'Action réservée à l’administration. Connectez-vous avec un compte administrateur.';
+-  return fallback;
+-};
++async function requestVerifiedSignup(input: { name: string; email: string; password: string; source: 'direct' | 'donation' | 'project'; space: string }) {
++  if (!input.password || input.password.length < 6) return { ok: false, error: 'Un mot de passe de six caractères minimum est requis.' };
++  try {
++    const client = getBackendClient();
++    const { data, error } = await client.auth.signUp({
++      email: input.email.trim(), password: input.password,
++      options: { emailRedirectTo: `${window.location.origin}/connexion`, data: { name: input.name.trim(), asm_signup_source: input.source, asm_signup_space: input.space } },
++    });
++    if (error) return { ok: false, error: 'Inscription impossible. Vérifiez vos informations ou connectez-vous à votre compte existant.' };
++    if (data.session) {
++      await client.auth.signOut({ scope: 'local' });
++      return { ok: false, error: 'Configuration de confirmation e-mail incorrecte. Contactez l’administration.' };
++    }
++    return { ok: true, pending: true, message: input.source === 'direct'
++      ? 'Si cette adresse peut être inscrite, un lien de confirmation vous sera envoyé. Après confirmation, votre demande sera examinée par l’administration.'
++      : 'Si cette adresse peut être inscrite, un lien de confirmation vous sera envoyé. Confirmez votre adresse avant de vous connecter.' };
++  } catch { return { ok: false, error: 'Service indisponible. Réessayez plus tard.' }; }
++}
+ 
+ export type Space = 'admin' | 'participant' | 'donateur' | 'commercial';
+ 
+@@ -337,37 +334,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
+   const createDonorAccount = useCallback(
+     async (input: { name: string; email: string; password?: string }) => {
+       if (CONTENT_MODE === 'supabase') {
+-        try {
+-          const { error } = await getBackendClient()
+-            .rpc('submit_account_request', {
+-              p_full_name: input.name.trim(),
+-              p_email: input.email.trim(),
+-              p_requested_space: 'donateur',
+-              p_applicant_profile: null,
+-              p_consent_version: CONSENT_VERSION,
+-              p_idempotency_key: crypto.randomUUID(),
+-              p_password: input.password ?? null,
+-            });
+-          if (error)
+-            return {
+-              ok: false,
+-              error: remoteError(
+-                error.message,
+-                'Envoi de la demande impossible. Réessayez dans un instant.',
+-              ),
+-            };
+-          return {
+-            ok: true,
+-            pending: true,
+-            message:
+-              'Votre demande de compte donateur a été enregistrée. Elle sera examinée par l’administration ASM.',
+-          };
+-        } catch {
+-          return {
+-            ok: false,
+-            error: 'Service indisponible. Réessayez dans un instant.',
+-          };
+-        }
++        return requestVerifiedSignup({ name: input.name, email: input.email, password: input.password ?? '', source: 'donation', space: 'donateur' });
+       }
+       await new Promise((resolve) => setTimeout(resolve, 300));
+       const email = input.email.trim().toLowerCase();
+@@ -451,44 +418,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
+       space: Space;
+     }) => {
+       if (CONTENT_MODE === 'supabase') {
+-        if (input.space === 'admin') {
+-          return {
+-            ok: false,
+-            error:
+-              'Le compte administrateur est unique et ne peut pas être créé via l’inscription.',
+-          };
+-        }
+-        try {
+-          const { error } = await getBackendClient()
+-            .rpc('submit_account_request', {
+-              p_full_name: input.name.trim(),
+-              p_email: input.email.trim(),
+-              p_requested_space: input.space,
+-              p_applicant_profile: null,
+-              p_consent_version: CONSENT_VERSION,
+-              p_idempotency_key: crypto.randomUUID(),
+-              p_password: input.password,
+-            });
+-          if (error)
+-            return {
+-              ok: false,
+-              error: remoteError(
+-                error.message,
+-                'Envoi de la demande impossible. Réessayez dans un instant.',
+-              ),
+-            };
+-          return {
+-            ok: true,
+-            pending: true,
+-            message:
+-              'Votre demande a été enregistrée. Elle sera examinée par l’administration ASM.',
+-          };
+-        } catch {
+-          return {
+-            ok: false,
+-            error: 'Service indisponible. Réessayez dans un instant.',
+-          };
+-        }
++        if (input.space === 'admin') return { ok: false, error: 'L’inscription administrateur est réservée.' };
++        return requestVerifiedSignup({ ...input, source: 'direct' });
+       }
+       await new Promise((resolve) => setTimeout(resolve, 300));
+       const name = input.name.trim();
+@@ -544,37 +475,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
+       profile: 'participant' | 'soumissionnaire';
+     }) => {
+       if (CONTENT_MODE === 'supabase') {
+-        try {
+-          const { error } = await getBackendClient()
+-            .rpc('submit_account_request', {
+-              p_full_name: input.name.trim(),
+-              p_email: input.email.trim(),
+-              p_requested_space: 'participant',
+-              p_applicant_profile: input.profile,
+-              p_consent_version: CONSENT_VERSION,
+-              p_idempotency_key: crypto.randomUUID(),
+-              p_password: input.password,
+-            });
+-          if (error)
+-            return {
+-              ok: false,
+-              error: remoteError(
+-                error.message,
+-                'Envoi de la demande impossible. Réessayez dans un instant.',
+-              ),
+-            };
+-          return {
+-            ok: true,
+-            pending: true,
+-            message:
+-              'Votre demande de compte participant a été enregistrée. Vous pourrez vous connecter après validation par l’administration ASM.',
+-          };
+-        } catch {
+-          return {
+-            ok: false,
+-            error: 'Service indisponible. Réessayez dans un instant.',
+-          };
+-        }
++        return requestVerifiedSignup({ name: input.name, email: input.email, password: input.password, source: 'project', space: 'participant' });
+       }
+       try {
+         const email = input.email.trim().toLowerCase();
+diff --git a/src/lib/backend.ts b/src/lib/backend.ts
+index dded4a7..503585d 100644
+--- a/src/lib/backend.ts
++++ b/src/lib/backend.ts
+@@ -15,6 +15,6 @@ export function getBackendClient(): SupabaseClient {
+     throw new Error(
+       'Supabase non configuré : renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.',
+     );
+-  client = createClient(url, key);
++  client = createClient(url, key, { auth: { flowType: 'pkce' } });
+   return client;
+ }
+diff --git a/src/pages/Login.tsx b/src/pages/Login.tsx
+index 4748bdb..8b3fa54 100644
+--- a/src/pages/Login.tsx
++++ b/src/pages/Login.tsx
+@@ -14,7 +14,6 @@ import {
+ } from 'lucide-react';
+ import { useAuth, type Space } from '@/auth/AuthContext';
+ import { useLanguage } from '@/i18n/LanguageContext';
+-import { notifyAdminOfRegistration } from '@/lib/mail';
+ 
+ export default function Login() {
+   const { t } = useLanguage();
+@@ -90,12 +89,6 @@ export default function Login() {
+       space: regSpace,
+     });    setRegSubmitting(false);
+     if (result.ok) {
+-      // Notifie l'administration de la nouvelle inscription à valider
+-      await notifyAdminOfRegistration({
+-        name: regName,
+-        email: regEmail,
+-        space: t(`space.${regSpace}.label`),
+-      });
+       setRegSuccess(true);
+     } else {
+       setRegError(result.error ?? 'Erreur lors de l’inscription.');
+@@ -420,7 +413,7 @@ export default function Login() {
+                   {t('auth.registerSuccess')}
+                 </h3>
+                 <p className="text-[14px] text-[#115334]/70">
+-                  {t('auth.registerSuccessText')}
++                  Confirmez votre adresse à l’aide du lien reçu par e-mail. Votre demande sera ensuite examinée par l’administration.
+                 </p>
+               </div>
+               <button

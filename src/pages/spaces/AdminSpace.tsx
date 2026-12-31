@@ -1,3 +1,4 @@
+import { CONTENT_MODE, getBackendClient } from '@/lib/backend';
 import MemberMessaging from '@/components/member/MemberMessaging';
 import AdminBankTransfers from '@/components/member/AdminBankTransfers';
 import AdminSupportInbox from '@/components/member/AdminSupportInbox';
@@ -203,10 +204,23 @@ export default function AdminSpace() {
       if (!result.ok) {
         setFeedback(result.error ?? 'La décision n’a pas été confirmée.');
       } else {
+        let notice = 'Décision enregistrée. Aucun e-mail automatique n’a été envoyé.';
+        if (decision === 'approved' && CONTENT_MODE === 'supabase') {
+          try {
+            const { data: { session } } = await getBackendClient().auth.getSession();
+            if (!session?.access_token) throw new Error('session');
+            const mail = await fetch('/api/account-approved-mail', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+              body: JSON.stringify({ id }),
+            });
+            notice = mail.ok
+              ? 'Décision enregistrée et notification acceptée par le service d’e-mail. La livraison en boîte reste à confirmer.'
+              : 'Décision enregistrée, mais notification non confirmée. Contactez la personne directement.';
+          } catch { notice = 'Décision enregistrée, mais notification non confirmée. Contactez la personne directement.'; }
+        }
         const refreshed = await refreshRegistrations();
-        setFeedback(refreshed
-          ? 'Décision enregistrée. Aucun e-mail automatique n’a été envoyé : contactez la personne directement.'
-          : 'Décision enregistrée, mais la liste n’a pas pu être actualisée. Rechargez la page.');
+        setFeedback(refreshed ? notice : `${notice} Actualisation impossible : rechargez la page.`);
         setRegistrations(listRegistrations());
       }
     } catch {

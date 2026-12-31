@@ -15,6 +15,6 @@ export function getBackendClient(): SupabaseClient {
     throw new Error(
       'Supabase non configuré : renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.',
     );
-  client = createClient(url, key);
+  client = createClient(url, key, { auth: { flowType: 'pkce' } });
   return client;
 }

@@ -9,7 +9,7 @@ import { CONTENT_MODE } from './backend';
  * Storage : localStorage, clé `asm-donations`.
  */
 
-export type DonationMethod = 'virement' | 'card' | 'crypto';
+export type DonationMethod = 'virement' | 'card' | 'crypto' | 'fast_transfer';
 export type DonationFrequency = 'oneTime' | 'monthly';
 
 export interface Donation {
@@ -56,7 +56,7 @@ export function isDonation(value: unknown): value is Donation {
     donation.amount > 0 &&
     donation.amount <= 1000000000 &&
     ['oneTime', 'monthly'].includes(donation.frequency) &&
-    ['virement', 'card', 'crypto'].includes(donation.method) &&
+    ['virement', 'card', 'crypto', 'fast_transfer'].includes(donation.method) &&
     Number.isFinite(Date.parse(donation.createdAt))
   );
 }

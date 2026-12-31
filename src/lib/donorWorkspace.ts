@@ -15,6 +15,7 @@ export const DONATION_METHODS = {
   virement: 'Virement',
   card: 'Carte bancaire',
   crypto: 'Cryptomonnaie',
+  fast_transfer: 'Transfert rapide',
 };
 export async function loadDonorEntries(user: AppUser): Promise<DonorEntry[]> {
   if (user.space !== 'donateur') throw new Error('Accès réservé au donateur.');

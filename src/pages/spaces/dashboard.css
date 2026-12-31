@@ -1,0 +1,33 @@
+.account-dashboard :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--space-primary);
+  outline-offset: 3px;
+}
+.account-dashboard :is(section[id], div[id]) {
+  scroll-margin-top: 120px;
+}
+.account-dashboard .dashboard-card {
+  border: 1px solid #eef0f6;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+}
+.account-dashboard .dashboard-hero {
+  background: linear-gradient(
+    120deg,
+    var(--space-primary) 0%,
+    var(--space-light) 100%
+  );
+}
+.account-dashboard #mes-candidatures {
+  border-color: #eef0f6;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-dashboard {
+    scroll-behavior: auto;
+  }
+  .account-dashboard * {
+    transition-duration: 0s !important;
+  }
+}

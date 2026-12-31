@@ -1,0 +1,159 @@
+.application-document {
+  color: #1b1a1b;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.application-document-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 2px solid #fc640f;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+}
+.application-document-brand {
+  font-size: 20px;
+  font-weight: 700;
+}
+.application-document-kicker {
+  color: #666;
+  font-size: 12px;
+}
+.application-document-contact {
+  font-size: 12px;
+}
+.application-document h1 {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 24px;
+}
+.application-document-meta {
+  display: grid;
+  gap: 8px;
+}
+.application-document-notice {
+  margin-top: 24px;
+  padding: 16px;
+  background: #faf6f2;
+  border-left: 3px solid #fc640f;
+  font-size: 12px;
+}
+.application-document-section {
+  margin-top: 30px;
+}
+.application-document-section h2 {
+  font-size: 18px;
+  font-weight: 700;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #ccc;
+  margin-bottom: 16px;
+}
+.application-document-field {
+  margin-bottom: 16px;
+}
+.application-document-field dt {
+  font-weight: 600;
+  font-size: 12px;
+  color: #555;
+  margin-bottom: 4px;
+}
+.application-document-field dd {
+  white-space: pre-wrap;
+}
+.application-document-small {
+  font-size: 12px;
+  color: #555;
+  margin: 12px 0;
+}
+.application-document-attachments {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.application-document-attachments th,
+.application-document-attachments td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 8px;
+  border: 1px solid #ddd;
+  overflow-wrap: anywhere;
+}
+.application-document-attachments th {
+  font-weight: 600;
+  background: #f7f7f7;
+}
+.application-document-attachments :is(th, td):last-child {
+  width: 62px;
+}
+.application-document-declarations {
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.application-document-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #ccc;
+  font-size: 11px;
+  color: #555;
+}
+
+@page asm-application {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  .application-preview-page {
+    page: asm-application;
+    padding: 0 !important;
+    background: white !important;
+    color: black !important;
+    min-height: 0 !important;
+  }
+  .application-preview-controls {
+    display: none !important;
+  }
+  .application-preview-sheet {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  .application-document {
+    font-size: 10pt;
+    line-height: 1.45;
+    color: black;
+  }
+  .application-document h1 {
+    font-size: 21pt;
+  }
+  .application-document-section h2 {
+    font-size: 13pt;
+    break-after: avoid-page;
+  }
+  .application-document-header,
+  .application-document-field,
+  .application-document-declarations li,
+  .application-document-attachments tr {
+    break-inside: avoid-page;
+  }
+  .application-document p,
+  .application-document dd {
+    orphans: 3;
+    widows: 3;
+  }
+  .application-document-attachments thead {
+    display: table-header-group;
+  }
+  .application-document-notice {
+    background: white;
+  }
+}

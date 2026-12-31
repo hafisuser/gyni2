@@ -1,0 +1,14 @@
+# Moyens de paiement partagés
+
+L'administration peut enregistrer un virement bancaire, des adresses publiques de cryptomonnaies et des services de transfert rapide. Seuls les moyens cochés « Publié » apparaissent dans le parcours de don et les coordonnées bancaires publiées apparaissent aussi dans la déclaration membre. **Tout contenu publié est visible publiquement** : ne jamais saisir de clé privée crypto, mot de passe, code de récupération, identifiant de connexion ou secret de passerelle. La carte bancaire n'est pas proposée car aucune passerelle réelle n'est raccordée.
+
+## Mise en service
+
+1. Faire appliquer par Bolt `supabase/migrations/20270102120000_shared_payment_methods.sql` après les migrations existantes. Les moyens sont vides et désactivés au départ. Aucune donnée n'est importée depuis l'ancien stockage local du navigateur : ses valeurs pouvaient être fictives.
+2. Déployer la version du site correspondante, ouvrir l'espace administrateur → Moyens de paiement, saisir les informations, cocher uniquement les moyens prêts et enregistrer. Les moyens non cochés restent des brouillons privés à l'administration. La configuration est partagée en base et un conflit d'édition oblige à recharger.
+3. Depuis un autre navigateur, sans être connecté comme admin, ouvrir le parcours de don et vérifier les coordonnées publiées. Comparer l'IBAN et le bénéficiaire avec les documents officiels de la banque. La vérification technique de l'IBAN contrôle sa forme et sa somme de contrôle, pas l'identité du bénéficiaire. Pour chaque crypto, vérifier indépendamment l'adresse publique, la devise et le réseau ; une erreur peut être irréversible. Contrôler également le bénéficiaire et les instructions de transfert rapide avant publication.
+4. Tester un virement avec un compte membre si nécessaire : sa déclaration est une **intention en attente**, et l'administrateur ne la confirme qu'après vérification de la réception réelle. Aucun paiement ou prélèvement automatique n'est effectué par le site.
+
+Les dons crypto et transferts rapides affichent les instructions, mais leur déclaration et leur suivi automatique ne sont pas raccordés. Pour un visiteur sans compte, la création de compte ne conserve pas automatiquement le montant, la campagne ni une déclaration : il doit revenir après connexion. La fréquence mensuelle est une intention seulement ; aucune souscription récurrente n'est créée. Les notifications ou l'envoi d'un justificatif ne sont pas simulés.
+
+Le site recharge la configuration à l'entrée de l'étape Paiement ; l'utilisateur peut également l'actualiser. Si la base est indisponible ou la migration absente, aucun moyen fictif ou périmé n'est affiché. Pour éviter de déclarer deux fois un virement après une réponse perdue, réessayer sans modifier le formulaire et consulter l'historique avant toute nouvelle déclaration.

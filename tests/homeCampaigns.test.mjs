@@ -47,6 +47,7 @@ test('les boutons des deux listes ouvrent le formulaire, sans créer de compte s
     assert.doesNotMatch(component, /createDonorAccount/);
   }
   const modal = await readFile(new URL('../src/components/campaigns/SupportModal.tsx', import.meta.url), 'utf8');
-  assert.match(modal, /CONTENT_MODE === 'local' && config\.bankTransfer\.enabled/);
-  assert.match(modal, /support\.paymentUnavailable/);
+  assert.match(modal, /loadPaymentSettings/);
+  assert.match(modal, /aucun|Aucun/);
+  assert.doesNotMatch(modal, /cardNumber|cardCvv/);
 });

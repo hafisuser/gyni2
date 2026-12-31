@@ -8,8 +8,8 @@ Dans l’espace administrateur, la liste « Virements à confirmer » permet de 
 
 - Appliquer la migration `20261217120000_manual_bank_transfer_declarations.sql` après les migrations précédentes et configurer le site en mode Supabase. La migration n’est pas déployée automatiquement par le code.
 - Disposer de comptes donateurs Supabase authentifiés avec `app_metadata.space = donateur` et e-mail confirmé. Le parcours public de création de compte donateur n’est pas encore raccordé à Supabase ; prévoir le provisionnement sécurisé des comptes avant ouverture au public.
-- Fournir séparément les vraies coordonnées bancaires aux donateurs. Le formulaire ne les affiche pas ; le configurateur de paiement local existant contient des données fictives et ne constitue pas une configuration partagée de production.
-- Le formulaire public de don existant reste une simulation : il ne traite pas les virements et ne doit pas être présenté comme un paiement opérationnel. Aucun e-mail, reçu fiscal ni rapprochement bancaire automatique n’est généré par ce parcours.
+- Configurer les coordonnées bancaires partagées dans l’espace admin et ne les publier qu’après vérification. Voir [moyens-paiement.md](moyens-paiement.md).
+- Le formulaire public affiche les instructions publiées et permet à un membre connecté de déclarer une intention de virement. Il ne réalise aucun paiement ; aucun reçu fiscal ni rapprochement bancaire automatique n’est généré.
 - En cas d’erreur réseau lors d’une déclaration, réessayer sans modifier les données et vérifier l’historique avant de recommencer. La référence est conservée pendant les tentatives dans la page ; après fermeture ou rechargement, contrôler l’historique pour éviter un doublon.
 
 ## Comptes participant et commercial

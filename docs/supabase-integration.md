@@ -47,7 +47,7 @@ Navigateur — clé publique anon/publishable
 | Bénévolat | Formulaire signalé indisponible ; pas d’insertion anonyme | Endpoint sécurisé, consentement, anti-abus, interface admin |
 | Newsletter | Pas d’adresse conservée ni de fausse confirmation | Double opt-in, preuve de consentement, désinscription et fournisseur d’envoi |
 | E-mails applicatifs | Simulations locales, pas d’envoi réel | Worker et fournisseur, domaine/expéditeur validé, reprises/idempotence |
-| Modes de paiement | Configuration de démonstration locale uniquement | Paramètres publics validés côté serveur, secrets en coffre, aucune reprise des coordonnées fictives |
+| Modes de paiement | Configuration partagée en base pour virements, crypto et transferts rapides | Appliquer la migration et vérifier les coordonnées avant publication ; aucun encaissement automatique |
 
 Le passage global en mode distant doit donc rester **en recette fermée** tant que les lignes non raccordées restent visibles ou indispensables. Pour un lancement public partiel, les masquer/désactiver explicitement et faire valider le périmètre par ASM.
 
